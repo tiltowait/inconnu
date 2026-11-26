@@ -109,9 +109,7 @@ Admins should:
 
 When someone edits a post, **Inconnu** posts a notice in the changelog channel. It links to the post, shows what was added and removed, and links to the post's full history on the **Inconnu** website.
 
-![Additions are shown in green. Removals are shown in red.](../assets/rp_changelog.png "Additions are shown in green. Removals are shown in red.")
-
-![The website allows you to view all revisions of a given /post.](../assets/changelog_site.png "The website allows you to view all revisions of a given /post.")
+![Additions are shown in green. Removals are shown in red.](../assets/rp_changelog.png "The website lets you view all revisions of a given Rolepost.")
 
 ### Deletion channel
 

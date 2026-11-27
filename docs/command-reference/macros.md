@@ -10,12 +10,8 @@ New to macros? Start with the [macros guide](../guides/macros.md).
 /macro create
 ```
 
-| Option | Notes |
-| --- | --- |
-| `name` | Letters and underscores; up to 50 characters |
-| `pool` | Same syntax as [rolls](../guides/quickstart/rolling-with-traits.md); may be `0` if the macro makes Rouse Checks |
-| `staining` | See [Oblivion Stains](../advanced/server-settings.md#oblivion-stains) |
-| `comment` | Up to 300 characters |
+> [!NOTE]
+> `staining` follows the server's [Oblivion Stains](../advanced/server-settings.md#oblivion-stains) setting.
 
 > [!TIP]
 > **Example:** A hunting macro with a Difficulty of 3:

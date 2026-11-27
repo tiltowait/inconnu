@@ -20,7 +20,7 @@ New to rolling? Start with [Just the basics](../../guides/quickstart/just-the-ba
 > [!TIP]
 > **Example:** Intelligence + Investigation, with current Hunger, at Difficulty 3:
 >
-> ```
+> ```example
 > /vr syntax:intelligence+investigation hunger 3
 > ```
 
@@ -32,7 +32,7 @@ You only need to type enough of a Trait's name to identify it. **Inconnu** finds
 
 The standard character sheet has seven Traits starting with "S": Science, Stamina, Stealth, Streetwise, Strength, Subterfuge, and Survival. `s` matches all seven, and `st` still matches four, but `sta` matches only Stamina. So this rolls Intelligence + Investigation with current Hunger at Difficulty 3:
 
-```
+```example
 /vr syntax:inte+inv hun 3
 ```
 

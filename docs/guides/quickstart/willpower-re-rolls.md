@@ -14,7 +14,7 @@ Every roll comes with four re-roll buttons:
 * **Risky Avoid:** Like `Avoid Messy`, but with fewer than three tens it re-rolls failures, too, so it needs at least one failure. Use it if losing the crit would make you fail the roll; otherwise, `Avoid Messy` is usually the better choice.
 
 > [!WARNING]
-> **Be careful!** `Re-Roll Failures` and `Max Crits` can turn rolls messy. Check for Hunger tens before you spend Willpower.
+> **Be careful!** *Re-Roll Failures* and *Max Crits* can turn rolls messy. Check for Hunger tens before you spend Willpower.
 
 If your pool names Traits but none of them is an Attribute or Skill, the buttons are replaced by **WP Unavailable**.
 

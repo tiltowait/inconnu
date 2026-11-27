@@ -6,7 +6,7 @@ description: Character creation in Inconnu is easy.
 
 You can have as many characters as you like, on as many servers as you like. Each one belongs to the server you made it on. Type:
 
-```
+```example
 /character wizard
 ```
 

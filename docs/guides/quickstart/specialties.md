@@ -5,7 +5,7 @@ You can add specialties in the [character wizard](creating-a-character.md) or la
 > [!NOTE]
 > **Adding specialties**
 >
-> ```
+> ```example
 > /specialties add specialties:<TRAIT1>=<SPEC1>, [SPEC2], ...; [TRAIT2]=...
 > ```
 
@@ -14,18 +14,16 @@ You can add several specialties at once. Separate them with commas, and separate
 > [!TIP]
 > **Example:** Nadea has a Medicine specialty called _Cadavers_.
 >
-> ```
+> ```example
 > /specialties add specialties:Medicine=Cadavers
 > ```
-
-![Discord screenshot showing the specialties add command](../../assets/specialties_add.png "Example screenshot")
 
 Removing them uses the same syntax:
 
 > [!WARNING]
 > **Removing specialties**
 >
-> ```
+> ```example
 > /specialties remove specialties:<TRAIT1>=<SPEC1>, [SPEC2], ...; [TRAIT2]=...
 > ```
 
@@ -39,7 +37,9 @@ Removing them uses the same syntax:
 
 To roll with a specialty, use dot syntax: a Brawl specialty called Kindred is `brawl.kindred`.
 
-![Discord screenshot showing a specialty roll](../../assets/roll_specialty.png "Example roll")
+```example
+/roll pool:strength + brawl.kindred hunger:Current Hunger difficulty:2
+```
 
 > [!NOTE]
 > Shorthand works here, too: `brawl.kin`, `b.k`, or even `.k`, as long as it's unambiguous.

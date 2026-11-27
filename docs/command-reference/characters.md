@@ -54,7 +54,7 @@ Numeric keys take `+X` or `-X` to adjust the current value, or `X` to set it. To
 > [!TIP]
 > **Example:** _Add_ 2 Superficial Health damage, _set_ Aggravated Health damage to 1, and _add_ a Stain:
 >
-> ```
+> ```example
 > /character update parameters:sh+2 ah=1 stains+1 character:Nadea
 > ```
 

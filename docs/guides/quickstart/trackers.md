@@ -13,7 +13,7 @@ Its optional parameters cover nearly every aspect of your character.
 > [!TIP]
 > **Example:** Nadea takes two Superficial Health damage, one Aggravated Health damage, and one Superficial Willpower damage.
 >
-> ```
+> ```example
 > /character adjust sup_hp:+2 agg_hp:+1 sup_wp:+1
 > ```
 

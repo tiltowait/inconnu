@@ -24,7 +24,7 @@ These commands separate Traits with semicolons (`;`) and specialties with commas
 > [!TIP]
 > **Example:** Adding Oblivion 4, Fortitude 2, and a custom Trait, Night Driving 2:
 >
-> ```
+> ```example
 > /traits add traits:Oblivion=4; Fortitude=2; Night Driving=2 character:Nadea
 > ```
 
@@ -41,7 +41,7 @@ These commands separate Traits with semicolons (`;`) and specialties with commas
 > [!TIP]
 > **Example:** Raising Nadea's Awareness to 3:
 >
-> ```
+> ```example
 > /traits update traits:Awareness=3 character:Nadea
 > ```
 
@@ -55,7 +55,7 @@ These commands separate Traits with semicolons (`;`) and specialties with commas
 > [!TIP]
 > **Example:** Renaming Nadea's Night Driving to Getaway Driving:
 >
-> ```
+> ```example
 > /traits rename trait:Night Driving new_name:Getaway Driving character:Nadea
 > ```
 
@@ -72,7 +72,7 @@ You can also right-click a user and choose **Apps → Traits**. Only Storyteller
 > [!TIP]
 > **Example:** Removing Oblivion and Fortitude:
 >
-> ```
+> ```example
 > /traits delete traits:Oblivion; Fortitude character:Nadea
 > ```
 

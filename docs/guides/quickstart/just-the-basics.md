@@ -11,7 +11,7 @@ Don't care about managing characters? Trait pools don't interest you? You can st
 > [!NOTE]
 > **Basic Roll Syntax**
 >
-> ```
+> ```example
 > /roll pool:<POOL> hunger:<HUNGER> difficulty:<DIFFICULTY>
 > ```
 

@@ -1,5 +1,6 @@
 """Tests for exporting the slash commands for the docs."""
 
+import re
 from collections.abc import Iterator
 from typing import cast
 
@@ -10,6 +11,9 @@ from bot import InconnuBot
 from routes.docs import commands, loader
 from routes.docs.commands import CommandDict
 from routes.docs.models import DocsBundle
+
+# A fence opening or closing a code block, possibly in a callout ("> ```")
+FENCE = re.compile(r"^(?:\s*>)*\s*```(\S*)\s*$")
 
 # Option types for subcommands and subcommand groups
 SUBCOMMAND_TYPES = {1, 2}
@@ -49,6 +53,90 @@ def leaf_commands(dicts: JsonDicts, prefix="") -> set[str]:
         subs = [o for o in cast(JsonDicts, d["options"]) if o.get("type") in SUBCOMMAND_TYPES]
         names |= leaf_commands(subs, f"{name} ") if subs else {name}
     return names
+
+
+def runnable_options(dicts: JsonDicts, prefix="") -> dict[str, list[str]]:
+    """The option names of each command that runs, by qualified name."""
+    found = {}
+    for d in dicts:
+        name = f"{prefix}{d['name']}"
+        options = cast(JsonDicts, d["options"])
+        subs = [o for o in options if o.get("type") in SUBCOMMAND_TYPES]
+        if subs:
+            found |= runnable_options(subs, f"{name} ")
+        else:
+            found[name] = [str(o["name"]) for o in options]
+    return found
+
+
+def example_blocks() -> list[tuple[str, str]]:
+    """Each ```example block in the docs, callouts included, as (file, text)."""
+    found = []
+    for page in loader.load(loader.DOCS_DIR).pages:
+        block: list[str] | None = None
+        for line in page.markdown.splitlines():
+            if match := FENCE.match(line):
+                if block is not None:
+                    found.append((page.file, "\n".join(block)))
+                    block = None
+                elif match.group(1) == "example":
+                    block = []
+            elif block is not None:
+                block.append(re.sub(r"^(?:\s*>)*\s?", "", line))
+    return found
+
+
+def parses_as_example(text: str, commands: dict[str, list[str]]) -> bool:
+    """Whether inconnu-app's parseExample() reads the text: one line naming a
+    command that runs (the longest name it starts with, up to three words),
+    then only that command's option:value pairs. The app shows any other
+    example block as plain code."""
+    line = " ".join(text.split())
+    if not line.startswith("/"):
+        return False
+
+    words = line[1:].split(" ")
+    for n in range(min(len(words), 3), 0, -1):
+        if (options := commands.get(" ".join(words[:n]))) is not None:
+            rest = " ".join(words[n:])
+            break
+    else:
+        return False
+
+    if not rest:
+        return True
+    if not options:
+        return False
+    names = "|".join(re.escape(o) for o in options)
+    return re.split(rf"(?:^| )({names}):", rest)[0] == ""
+
+
+@pytest.mark.parametrize(
+    "text,expected",
+    [
+        ("/vr syntax:str+brawl hunger 3", True),
+        ("/character wizard", True),
+        ("/traits rename trait:Night Driving new_name:Getaway Driving", True),
+        ("/macro create name:<name> pool:<pool>", True),
+        ("/vr str+brawl", False),  # Text before the first option
+        ("/vr sintax:str+brawl", False),  # Not an option
+        ("/coinflip heads", False),  # No options to take
+        ("/macro", False),  # A group
+        ("vr syntax:3", False),  # No slash
+    ],
+)
+def test_parses_as_example(exported: JsonDicts, text: str, expected: bool):
+    """Examples parse as the app parses them."""
+    assert parses_as_example(text, runnable_options(exported)) == expected
+
+
+def test_docs_examples(exported: JsonDicts):
+    """Every ```example block parses, so the app shows it as a command."""
+    commands = runnable_options(exported)
+    examples = example_blocks()
+    assert examples
+    bad = [f"{file}: {text}" for file, text in examples if not parses_as_example(text, commands)]
+    assert not bad
 
 
 def test_leaf_commands(exported: JsonDicts):

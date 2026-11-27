@@ -16,8 +16,8 @@ New to macros? Start with the [macros guide](../guides/macros.md).
 > [!TIP]
 > **Example:** A hunting macro with a Difficulty of 3:
 >
-> ```
-> /macro create name:hunt pool:resolve+medicine hunger:Yes difficulty:3 hunt:Yes comment:Nadea hunts mortuaries for fresh bodies
+> ```example
+> /macro create name:hunt pool:resolve+medicine hunger:Yes difficulty:3 hunt:Yes comment:Nadea prowls mortuaries for fresh bodies
 > ```
 
 ```command
@@ -30,12 +30,12 @@ New to macros? Start with the [macros guide](../guides/macros.md).
 > [!TIP]
 > **Example:** Rolling _hunt_ with a two-die penalty, current Hunger, and Difficulty 4:
 >
-> ```
+> ```example
 > /vm syntax:hunt-2 hunger 4
 > ```
 
 > [!NOTE]
-> **Why `/vm`?** If `/vr` is "vampire roll", `/vm` is "vampire roll macro". Keeping it out of the `/macro` group makes it faster to type.
+> **Why `/vm`?** If `/vr` is "vampire roll", `/vm` is "vampire macro". Keeping it out of the `/macro` group makes it faster to type.
 
 ```command
 /macro update
@@ -58,7 +58,7 @@ New to macros? Start with the [macros guide](../guides/macros.md).
 > [!TIP]
 > **Example:** Making _hunt_ a hunt macro and raising its Difficulty to 4:
 >
-> ```
+> ```example
 > /macro update macro:hunt parameters:hunt=yes difficulty=4
 > ```
 

@@ -12,7 +12,7 @@ Every macro command, with all its options, is in the [macro reference](../comman
 
 The simplest macro is a saved roll:
 
-```
+```example
 /macro create name:<name> pool:<pool> hunger:<Yes/No> difficulty:<difficulty>
 ```
 
@@ -24,20 +24,20 @@ The simplest macro is a saved roll:
 > [!TIP]
 > **Example:** Nadea is a Graverobber, so she hunts with _Resolve + Medicine_. She also has a Medicine [specialty](quickstart/specialties.md), _Cadavers_.
 >
-> ```
+> ```example
 > /macro create name:hunt pool:resolve+medicine.cadavers hunger:Yes difficulty:3
 > ```
 
 ## Rolling a macro
 
-```
+```example
 /vm syntax:<macro name>
 ```
 
 > [!TIP]
 > **Example:** Rolling Nadea's _hunt_ macro:
 >
-> ```
+> ```example
 > /vm syntax:hunt
 > ```
 
@@ -48,7 +48,7 @@ Sometimes a roll needs a one-time change: the SI is extra active tonight, or a c
 > [!TIP]
 > **Example:** A coterie member grants a bonus die, and the Difficulty rises to 4:
 >
-> ```
+> ```example
 > /vm syntax:hunt + 1 hunger 4
 > ```
 >
@@ -64,7 +64,7 @@ Sometimes a roll needs a one-time change: the SI is extra active tonight, or a c
 
 Macros can do more than roll. With `/macro update`, we'll make _hunt_ offer a menu to slake Hunger when the roll succeeds, and permanently raise its Difficulty:
 
-```
+```example
 /macro update macro:hunt parameters:hunt=yes difficulty=4
 ```
 
@@ -79,7 +79,7 @@ A macro's pool can be `0`, which makes a quick, labeled Rouse Check. Powers like
 > [!TIP]
 > **Example:** Nadea has Blood Potency 3 and Toughness:
 >
-> ```
+> ```example
 > /macro create name:toughness pool:0 hunger:Yes difficulty:0 rouses:1 reroll_rouses:Yes comment:Toughness
 > ```
 >

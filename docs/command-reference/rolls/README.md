@@ -10,22 +10,12 @@ New to rolling? Start with [Just the basics](../../guides/quickstart/just-the-ba
 /roll
 ```
 
-| Option | Description |
-| --- | --- |
-| `pool` | Traits (`Strength + Brawl`), numbers, or both. Add `+ Surge` to Blood Surge |
-| `hunger` | `Use Current` (0 for mortals and ghouls), or 0–5 |
-| `difficulty` | 0–10 |
-| `comment` | A description shown with the roll |
-| `character` | The character to roll for |
-| `player` | The character's owner (Storytellers only) |
-| `impairment_category` | Change the roll's [Impairment](impairment.md) category, or ignore Impairment |
-| `dice` | `Hide` to [hide your dice](hidden-dice.md) from other players |
+> [!NOTE]
+> See [Impairment](impairment.md) for `impairment_category` and [Hidden dice](hidden-dice.md) for `dice`.
 
 ```command
 /vr
 ```
-
-The same as `/roll`, with the pool, Hunger, and Difficulty typed together in `syntax`. It's quicker, especially on mobile, and will feel familiar to Thirst users. `/vr` takes the same other options as `/roll`.
 
 > [!TIP]
 > **Example:** Intelligence + Investigation, with current Hunger, at Difficulty 3:

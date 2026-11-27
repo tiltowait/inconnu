@@ -27,19 +27,7 @@ Post in text channels, their threads, and forum posts.
 > [!TIP]
 > Write your post in an external editor or the main Discord text box, so you can look at other posts without losing your progress.
 
-| Option | Description | Notes |
-| --- | --- | --- |
-| `character` | The character to post as | |
-| `mentions` | Users, roles, and channels to mention | Start with `@` or `#`. Roles show but don't ping |
-| `blush` | Is Blush of Life active? | This post only |
-| `hunger` | The vampire's Hunger | This post only |
-| `location` | Where the scene is taking place | This post only |
-| `merits` | Obvious or important Merits | This post only |
-| `flaws` | Obvious or important Flaws | This post only |
-| `temporary` | Temporary effects | This post only |
-| `display_header` | Whether to show the [RP header](../command-reference/characters.md#rp-headers) above the post | Default `True` |
-
-To change "this post only" options permanently, [update the header](../command-reference/characters.md#update-header).
+In `mentions`, start each mention with `@` or `#`. Roles show but don't ping. To change the "this post only" options permanently, [update the header](../command-reference/characters.md#update-header).
 
 ![An example using the "mentions" option.](../assets/post_mentions.png "An example using the \"mentions\" option.")
 
@@ -55,13 +43,14 @@ Right-click your post and choose **Apps → Post: Edit** or **Apps → Post: Del
 /pmnh
 ```
 
-A shortcut for `/post` with `mentions` required and no header ("post, mentions, no header"). It takes the same options, and `display_header:True` adds the header back.
+> [!NOTE]
+> **Why `/pmnh`?** It's "post, mentions, no header".
 
 ```command
 /bookmarks
 ```
 
-Lists your bookmarked posts, newest first. Click a bookmark's title to jump to the post.
+Bookmarks are listed newest first. Click a bookmark's title to jump to the post.
 
 ![Your bookmarks are sorted by most recent first.](../assets/bookmarks.png "Your bookmarks are sorted by most recent first.")
 
@@ -72,7 +61,7 @@ Lists your bookmarked posts, newest first. Click a bookmark's title to jump to t
 /tags
 ```
 
-Lists your tags, most-used first, with how many times you've used each. Select tags to see the posts that have all of them, and click the character name to jump to a post.
+Tags are listed most-used first, with how many times you've used each. Select tags to see the posts that have all of them, and click the character name to jump to a post.
 
 ![You can select multiple tags at once.](../assets/tags_demo.png "You can select multiple tags at once.")
 
@@ -92,17 +81,8 @@ Click a result's character name or snippet to jump to the post.
 
 ![An example of the "summary" mode.](../assets/search_demo.png "An example of the \"summary\" mode.")
 
-| Option | Description | Notes |
-| --- | --- | --- |
-| `user` | The user who made the post | Required |
-| `content` | Text in the post | |
-| `character` | The character's name | The name when the post was made |
-| `mentioning` | A user the post mentioned | The author must have used `mentions` |
-| `after` | Only posts after a date | `YYYY-MM-DD` |
-| `before` | Only posts before a date | `YYYY-MM-DD` |
-| `hidden` | Show the results only to you | Default `True` |
-| `summary` | Show a list of snippets instead of full posts | Default `False` |
-| `sort_order` | `Most relevant`, `Least relevant`, `Newest`, or `Oldest` | Default `Most relevant`, or `Newest` without `content` |
+> [!NOTE]
+> `character` matches the character's name when the post was made. `mentioning` only finds users the author put in `mentions`.
 
 > [!WARNING]
 > **Deleted posts** don't appear in `/search`, `/bookmarks`, or `/tags`.

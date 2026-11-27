@@ -21,8 +21,6 @@ These commands separate Traits with semicolons (`;`) and specialties with commas
 /traits add
 ```
 
-Adds one or more Traits.
-
 > [!TIP]
 > **Example:** Adding Oblivion 4, Fortitude 2, and a custom Trait, Night Driving 2:
 >
@@ -37,7 +35,8 @@ Adds one or more Traits.
 /traits update
 ```
 
-Changes the ratings of one or more existing Traits. Use each Trait's full name.
+> [!NOTE]
+> Use each Trait's full name.
 
 > [!TIP]
 > **Example:** Raising Nadea's Awareness to 3:
@@ -50,7 +49,8 @@ Changes the ratings of one or more existing Traits. Use each Trait's full name.
 /traits rename
 ```
 
-Renames a Trait, keeping its rating and specialties. Macros that use it are updated, too. Attributes and Skills can't be renamed.
+> [!NOTE]
+> Macros that use the Trait are updated, too. Attributes and Skills can't be renamed.
 
 > [!TIP]
 > **Example:** Renaming Nadea's Night Driving to Getaway Driving:
@@ -63,13 +63,11 @@ Renames a Trait, keeping its rating and specialties. Macros that use it are upda
 /traits list
 ```
 
-Shows the character's Traits, grouped by category, plus their specialties and powers. You can also right-click a user and choose **Apps → Traits**. Only Storytellers can see other players' Traits.
+You can also right-click a user and choose **Apps → Traits**. Only Storytellers can see other players' Traits.
 
 ```command
 /traits delete
 ```
-
-Removes one or more Traits.
 
 > [!TIP]
 > **Example:** Removing Oblivion and Fortitude:

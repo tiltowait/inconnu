@@ -14,21 +14,19 @@ description: >-
 /experience deduct
 ```
 
-`/experience award` and `/experience deduct` add or remove a character's XP. Players may award and deduct XP for their own characters in the scopes the server's [Experience setting](../server-settings.md#experience) allows. [Storytellers](README.md) can always adjust XP.
+Players may award and deduct XP for their own characters in the scopes the server's [Experience setting](../server-settings.md#experience) allows. [Storytellers](README.md) can always adjust XP.
 
 ```command
 /experience log
 ```
 
-Shows a character's experience log. Storytellers can also right-click a user and choose **Apps → Experience Log**.
+Storytellers can also right-click a user and choose **Apps → Experience Log**.
 
 ```command
 /experience remove entry
 ```
 
-Removes a log entry (Storyteller only). `log_index` is the entry's number in `/experience log`.
-
-The confirmation offers a button to reverse the entry's XP change, such as subtracting 10 lifetime XP for a 10-XP award.
+Storyteller only. The confirmation offers a button to reverse the entry's XP change, such as subtracting 10 lifetime XP for a 10-XP award.
 
 ## Bulk experience
 
@@ -36,7 +34,7 @@ The confirmation offers a button to reverse the entry's XP change, such as subtr
 /bulk award xp
 ```
 
-`/bulk award xp` (Storyteller only) awards XP to many characters at once. It opens a dialogue with two fields:
+Storyteller only. Opens a dialogue with two fields:
 
 | Parameter       | Description                                                  |
 | --------------- | ------------------------------------------------------------ |

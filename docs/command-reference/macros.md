@@ -10,18 +10,12 @@ New to macros? Start with the [macros guide](../guides/macros.md).
 /macro create
 ```
 
-| Option | Description | Notes |
-| --- | --- | --- |
-| `name` | The macro's name | Letters and underscores; up to 50 characters |
-| `pool` | The roll's pool | Same syntax as [rolls](../guides/quickstart/rolling-with-traits.md); may be `0` if the macro makes Rouse Checks |
-| `hunger` | Whether to use the character's current Hunger | |
-| `difficulty` | The default Difficulty | Can be changed when rolling |
-| `rouses` | Rouse Checks to make when rolled | 0–5; default 0 |
-| `reroll_rouses` | Whether to re-roll the Rouse Checks | Default `No` |
-| `staining` | Whether the Rouse Checks can give a Stain (Oblivion) | Default `No`; see [Oblivion Stains](../advanced/server-settings.md#oblivion-stains) |
-| `hunt` | Offer a menu to slake Hunger when the roll succeeds | Default `No` |
-| `comment` | A comment shown with the roll | Up to 300 characters |
-| `character` | The character who owns the macro | |
+| Option | Notes |
+| --- | --- |
+| `name` | Letters and underscores; up to 50 characters |
+| `pool` | Same syntax as [rolls](../guides/quickstart/rolling-with-traits.md); may be `0` if the macro makes Rouse Checks |
+| `staining` | See [Oblivion Stains](../advanced/server-settings.md#oblivion-stains) |
+| `comment` | Up to 300 characters |
 
 > [!TIP]
 > **Example:** A hunting macro with a Difficulty of 3:
@@ -34,16 +28,8 @@ New to macros? Start with the [macros guide](../guides/macros.md).
 /vm
 ```
 
-Roll a macro.
-
-| Option | Description |
-| --- | --- |
-| `syntax` | The macro's name, optionally followed by one-time changes to the pool, Hunger, and Difficulty |
-| `character` | The character who owns the macro |
-| `impairment_category` | Change the roll's [Impairment](rolls/impairment.md) category, or ignore Impairment |
-| `dice` | `Hide` to [hide your dice](rolls/hidden-dice.md) from other players |
-
-To change the Difficulty, you must also give Hunger, which can be as simple as `hunger` (the character's current Hunger).
+> [!NOTE]
+> To change the Difficulty, you must also give Hunger, which can be as simple as `hunger` (the character's current Hunger).
 
 > [!TIP]
 > **Example:** Rolling _hunt_ with a two-die penalty, current Hunger, and Difficulty 4:
@@ -59,7 +45,7 @@ To change the Difficulty, you must also give Hunger, which can be as simple as `
 /macro update
 ```
 
-Change one or more of a macro's settings using `KEY=VALUE` pairs:
+`parameters` takes any number of `KEY=VALUE` pairs:
 
 | Key | Description | Notes |
 | --- | --- | --- |
@@ -84,7 +70,8 @@ Change one or more of a macro's settings using `KEY=VALUE` pairs:
 /macro list
 ```
 
-Lists the character's macros alphabetically, only to you. Long lists have paging buttons.
+> [!NOTE]
+> Only you see the list.
 
 ```command
 /macro delete

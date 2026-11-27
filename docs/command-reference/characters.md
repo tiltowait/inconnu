@@ -6,27 +6,25 @@ description: Commands for creating, displaying, and updating characters.
 
 New to **Inconnu**? Start with the [Quickstart](../guides/quickstart/README.md).
 
-Most commands that take `player` let [Storytellers](../advanced/storytellers/README.md) work with other players' characters.
-
 ```command
 /character wizard
 ```
 
-Gives you a link to the web-based character creator. Follow the prompts on the website. Storytellers can set `spc:Yes` to make a Storyteller character.
-
-Once your character exists, add [Traits](traits.md) for anything the wizard didn't cover.
+> [!TIP]
+> Once your character exists, add [Traits](traits.md) for anything the wizard didn't cover.
 
 ```command
 /character import
 ```
 
-Imports a character exported from [Progeny](https://progeny.odin-matthias.de/) as a JSON file, up to 1 MB.
+> [!NOTE]
+> Export the character from [Progeny](https://progeny.odin-matthias.de/) as JSON. Files can be up to 1 MB.
 
 ```command
 /character display
 ```
 
-Shows the character's Health, Willpower, Humanity, experience, and other trackers. The **Traits** button shows their Attributes, Skills, and other Traits. If you have several characters and don't name one, you can pick from a list.
+The **Traits** button shows the character's Attributes, Skills, and other Traits. If you have several characters and don't name one, you can pick from a list.
 
 You can also right-click a user and choose **Apps → Stats**. Only Storytellers can see other players' characters this way.
 
@@ -34,7 +32,7 @@ You can also right-click a user and choose **Apps → Stats**. Only Storytellers
 /character update
 ```
 
-Updates any number of trackers at once:
+`parameters` takes any number of `KEY=VALUE` pairs:
 
 | Key | Description |
 | --- | --- |
@@ -67,30 +65,24 @@ Numeric keys take `+X` or `-X` to adjust the current value, or `X` to set it. To
 /character adjust
 ```
 
-The same changes as `/character update`, chosen from individual options instead of typed as `KEY=VALUE` pairs.
-
 ```command
 /character delete
 ```
 
-**Inconnu** asks you to confirm first.
-
 > [!CAUTION]
-> **This cannot be undone!** Deleting a character also deletes its Traits, macros, and images.
+> **This cannot be undone!** **Inconnu** asks you to confirm first. Deleting a character also deletes its Traits, macros, and images.
 
 ```command
 /character profile
 ```
 
-Every character has a public profile with a biography and description. [Supporters](https://www.patreon.com/tiltowait) can also add [images](../premium/character-images.md).
-
-With `edit`, opens a dialogue to edit that character's profile. Without it, shows a profile. Anyone can view anyone's profile, including by right-clicking a user and choosing **Apps → Profile**. Some of **Inconnu's** responses link to your profile on the web.
+Profiles are public: anyone can view anyone's, including by right-clicking a user and choosing **Apps → Profile**. [Supporters](https://www.patreon.com/tiltowait) can also add [images](../premium/character-images.md).
 
 ```command
 /character convictions
 ```
 
-With `edit`, opens a dialogue with three fields for your Convictions. Without it, shows a character's Convictions. You can also right-click a user and choose **Apps → Convictions**. Only Storytellers can see other players' Convictions.
+You can also right-click a user and choose **Apps → Convictions**. Only Storytellers can see other players' Convictions.
 
 ## RP headers
 
@@ -105,8 +97,6 @@ Opens a dialogue to set the scene's location, evident Merits and Flaws, and temp
 ```command
 /header
 ```
-
-Posts the header. To change it for this post only, use `blush`, `hunger`, `location`, `merits`, `flaws`, or `temporary`. To change it permanently, use `/update header`.
 
 ### Fixing mistakes
 

@@ -6,26 +6,35 @@ description: >-
 
 # Experience Management
 
-`/experience award` and `/experience deduct` add or remove a character's XP. Both take:
+```command
+/experience award
+```
 
-| Parameter   | Description                                              |
-| ----------- | -------------------------------------------------------- |
-| `amount`    | The amount of XP to award/deduct                         |
-| `scope`     | Whether to apply the operation to lifetime or unspent XP |
-| `reason`    | A note about the reason for the change                   |
-| `player`    | The player who owns the character (Storyteller only)     |
-| `character` | The character to award or deduct XP (optional if the player has only one) |
+```command
+/experience deduct
+```
 
-Players may award and deduct XP for their own characters in the scopes the server's [Experience setting](../server-settings.md#experience) allows. [Storytellers](README.md) can always adjust XP.
+`/experience award` and `/experience deduct` add or remove a character's XP. Players may award and deduct XP for their own characters in the scopes the server's [Experience setting](../server-settings.md#experience) allows. [Storytellers](README.md) can always adjust XP.
 
-> [!NOTE]
-> Players and Storytellers may view their characters' experience logs with the `/experience log` command. Storytellers can also right-click a user and choose **Apps → Experience Log**.
+```command
+/experience log
+```
 
-**To remove a log entry** (Storyteller only), use `/experience remove entry` with `player`, `character`, and `log_index` (the entry's number in `/experience log`).
+Shows a character's experience log. Storytellers can also right-click a user and choose **Apps → Experience Log**.
+
+```command
+/experience remove entry
+```
+
+Removes a log entry (Storyteller only). `log_index` is the entry's number in `/experience log`.
 
 The confirmation offers a button to reverse the entry's XP change, such as subtracting 10 lifetime XP for a 10-XP award.
 
 ## Bulk experience
+
+```command
+/bulk award xp
+```
 
 `/bulk award xp` (Storyteller only) awards XP to many characters at once. It opens a dialogue with two fields:
 

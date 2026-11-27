@@ -81,30 +81,42 @@ Removes one or more Traits.
 > [!CAUTION]
 > **This is permanent!** There is no confirmation.
 
-## /disciplines
-
-```
-/disciplines add disciplines:<discipline=rating; ...>
-/disciplines update disciplines:<discipline=rating; ...>
-/disciplines remove disciplines:<discipline; ...>
-```
+## Disciplines
 
 The same as the `/traits` commands, but for Disciplines. See [Disciplines & powers](../guides/quickstart/disciplines-and-powers.md).
 
-## /specialties
+```command
+/disciplines add
+```
 
+```command
+/disciplines update
 ```
-/specialties add specialties:<skill=specialty, ...; ...>
-/specialties remove specialties:<skill=specialty, ...; ...>
+
+```command
+/disciplines remove
 ```
+
+## Specialties
 
 See [Specialties](../guides/quickstart/specialties.md).
 
-## /powers
+```command
+/specialties add
+```
 
+```command
+/specialties remove
 ```
-/powers add powers:<discipline=power, ...; ...>
-/powers remove powers:<discipline=power, ...; ...>
-```
+
+## Powers
 
 See [Disciplines & powers](../guides/quickstart/disciplines-and-powers.md).
+
+```command
+/powers add
+```
+
+```command
+/powers remove
+```

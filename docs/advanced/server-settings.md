@@ -6,8 +6,8 @@ description: Learn about Inconnu's customization options.
 
 **Inconnu** has personal settings and server settings, both shown in a menu:
 
-```
-/settings scope:<Yourself/Server>
+```command
+/settings
 ```
 
 Anyone can change their own settings, which follow them across servers. Anyone can view the server settings, but only server admins can change them.

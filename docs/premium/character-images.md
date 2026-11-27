@@ -8,7 +8,7 @@
 
 ## Uploading
 
-```
+```command
 /character image upload
 ```
 
@@ -18,6 +18,10 @@ Uploads a PNG, WebP, or JPEG image from your computer or phone, up to 5 MB.
 > Your first image is the character's main image, shown in embeds such as [`/character display`](../command-reference/characters.md#character-display)'s.
 
 ## Viewing
+
+```command
+/character images
+```
 
 Page through a character's images with `/character images` or `/character profile`. Anyone can view anyone's images. [`/header`](../command-reference/characters.md#header) posts show a random image.
 

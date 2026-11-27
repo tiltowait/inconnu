@@ -1,7 +1,7 @@
 # Character Transfers
 
-```
-/transfer current_owner:<current_owner> character:<character> new_owner:<new_owner>
+```command
+/transfer
 ```
 
 Transfers a character to a new owner and pings both players.

@@ -6,16 +6,16 @@ description: Commands that don't fit any other category.
 
 ## Blood Potency
 
-```
-/bp rating:<rating>
+```command
+/bp
 ```
 
 Looks up the effects of a Blood Potency rating (1–10).
 
 ## Changelog
 
-```
-/changelog hidden:[True/False]
+```command
+/changelog
 ```
 
 Shows **Inconnu's** most recent changes. Only you see it unless you set `hidden:False`.
@@ -24,7 +24,7 @@ After an update, **Inconnu** also shows you the new changelog once, privately, a
 
 ## Coin Flip
 
-```
+```command
 /coinflip
 ```
 
@@ -32,7 +32,7 @@ Flips a coin.
 
 ## General Information
 
-```
+```command
 /info
 ```
 
@@ -40,27 +40,35 @@ Shows general information and help links.
 
 ## Help
 
-```
-/help section:[section] hidden:[True/False]
+```command
+/help
 ```
 
 Shows an overview of common commands, with a menu to browse every command by category. `section` opens a category directly. Only you see it unless you set `hidden:False`.
 
 ## Invite
 
-```
+```command
 /invite
 ```
 
 Shows a link to invite the bot. You can also find one on the bot's profile.
 
+## Message of the Day
+
+```command
+/motd
+```
+
+Shows the current Message of the Day, if there is one.
+
 ## Probability Calculation
 
-Calculates the odds of each outcome for a roll.
+```command
+/probability
+```
 
-```
-/probability roll:<roll> reroll:[strategy] character:[character] impairment_category:[category]
-```
+Calculates the odds of each outcome for a roll.
 
 | Option | Description | Notes |
 | --- | --- | --- |
@@ -71,9 +79,17 @@ Calculates the odds of each outcome for a roll.
 
 ## Random Numbers
 
+```command
+/random
+```
+
 `/random` rolls a number from 1 to `ceiling` (default `100`).
 
 ## Statistics
+
+```command
+/statistics
+```
 
 `/statistics` shows roll statistics for each of your characters on the server: rolls made, successes, criticals, bestial failures, Willpower re-rolls, and more.
 

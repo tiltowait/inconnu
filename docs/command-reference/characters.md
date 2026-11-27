@@ -96,17 +96,13 @@ With `edit`, opens a dialogue with three fields for your Convictions. Without it
 
 Many play-by-post servers start posts with a header showing the character's status, such as the scene's location and Blush of Life. **Inconnu** can post these for you.
 
-### /update header
-
-```
-/update header character:[character]
+```command
+/update header
 ```
 
 Opens a dialogue to set the scene's location, evident Merits and Flaws, and temporary effects.
 
-### /header
-
-```
+```command
 /header
 ```
 

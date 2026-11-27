@@ -1,13 +1,13 @@
 """Tests for docs API routes."""
 
 from collections.abc import Iterator
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 from httpx import ASGITransport, AsyncClient, Response
 
 from config import settings
-from routes.docs import loader
+from routes.docs import commands, loader
 from server import app
 
 TEST_API_KEY = "test-api-key-12345"
@@ -79,3 +79,13 @@ async def test_auth_required(url: str):
     """Returns 401 when no auth header is provided."""
     resp = await get(url, auth=False)
     assert resp.status_code == 401
+
+
+async def test_get_docs_commands(_app_bot: MagicMock):
+    """The bundle includes the bot's exported commands."""
+    exported = [{"name": "vr", "options": []}]
+    with patch.object(commands, "export", return_value=exported) as export:
+        data = (await get("/docs")).json()
+
+    export.assert_called_once_with(_app_bot.pending_application_commands)
+    assert data["commands"] == exported

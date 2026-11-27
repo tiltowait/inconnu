@@ -1,17 +1,22 @@
 """Docs routing.
 
-The docs are read once, on first request, and served from memory. Changing
-them requires a restart, which deploying does anyway."""
+The docs and commands are read once, on first request, and served from memory.
+Changing them requires a restart, which deploying does anyway."""
 
 from functools import cache
 from pathlib import Path
+from typing import TYPE_CHECKING, Annotated
 
 from fastapi import APIRouter, Depends, Request, Response
 from fastapi.exceptions import HTTPException
 from fastapi.responses import FileResponse
 
 from routes.auth import verify_api_key
-from routes.docs import loader
+from routes.deps import get_bot
+from routes.docs import commands, loader
+
+if TYPE_CHECKING:
+    from bot import InconnuBot
 
 router = APIRouter()
 
@@ -19,9 +24,9 @@ ASSET_CACHE = "public, max-age=86400"
 
 
 @cache
-def _docs() -> tuple[bytes, str]:
+def _docs(bot: InconnuBot) -> tuple[bytes, str]:
     """The docs bundle's JSON and ETag."""
-    bundle = loader.load(loader.DOCS_DIR)
+    bundle = loader.load(loader.DOCS_DIR, commands.export(bot.pending_application_commands))
     return bundle.model_dump_json().encode(), f'"{bundle.version}"'
 
 
@@ -32,9 +37,9 @@ def _assets() -> dict[str, Path]:
 
 
 @router.get("/docs", dependencies=[Depends(verify_api_key)])
-async def get_docs(request: Request) -> Response:
-    """Fetch every docs page plus the sidebar. Honors If-None-Match."""
-    body, etag = _docs()
+async def get_docs(request: Request, bot: Annotated[InconnuBot, Depends(get_bot)]) -> Response:
+    """Fetch every docs page plus the sidebar and commands. Honors If-None-Match."""
+    body, etag = _docs(bot)
     headers = {"ETag": etag}
     if request.headers.get("If-None-Match") == etag:
         return Response(status_code=304, headers=headers)

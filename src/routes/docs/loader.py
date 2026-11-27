@@ -7,6 +7,7 @@ from pathlib import Path
 
 import yaml
 
+from routes.docs.commands import CommandDict
 from routes.docs.models import DocPage, DocsBundle, NavItem, NavSection
 
 DOCS_DIR = Path(__file__).parents[3] / "docs"
@@ -127,8 +128,9 @@ def parse_redirects(text: str, pages: list[DocPage]) -> dict[str, str]:
     return redirects
 
 
-def load(directory: Path) -> DocsBundle:
-    """Load every docs page, the sidebar, and any redirects from a docs directory."""
+def load(directory: Path, commands: list[CommandDict] | None = None) -> DocsBundle:
+    """Load every docs page, the sidebar, and any redirects from a docs
+    directory, and bundle them with the slash commands."""
     pages = []
     for source in sorted(directory.rglob("*.md")):
         file = source.relative_to(directory).as_posix()
@@ -142,7 +144,9 @@ def load(directory: Path) -> DocsBundle:
     if (redirects_file := directory / REDIRECTS).exists():
         redirects = parse_redirects(redirects_file.read_text(), pages)
 
-    content = DocsBundle(version="", nav=nav, pages=pages, redirects=redirects)
+    content = DocsBundle(
+        version="", nav=nav, pages=pages, redirects=redirects, commands=commands or []
+    )
     version = hashlib.sha256(content.model_dump_json().encode()).hexdigest()[:16]
 
     return content.model_copy(update={"version": version})

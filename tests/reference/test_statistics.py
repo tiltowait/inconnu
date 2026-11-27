@@ -47,9 +47,10 @@ def add_roll(
     )
 
 
-def successes(rolls: MockCollection) -> dict[str, int]:
-    """Run the pipeline, returning each operand's total successes."""
-    docs = rolls.aggregate(trait_successes_pipeline(CHARID, SINCE))
+def successes(rolls: MockCollection, lifetime=False) -> dict[str, int]:
+    """Run the pipeline, returning each operand's total successes since SINCE,
+    or ever if lifetime."""
+    docs = rolls.aggregate(trait_successes_pipeline(CHARID, None if lifetime else SINCE))
     return {doc["_id"]: doc["successes"] for doc in docs}
 
 
@@ -85,3 +86,12 @@ def test_filtered_rolls(rolls: MockCollection):
     add_roll(rolls, None, 1, 1)
 
     assert successes(rolls) == {"Wits": 2}
+
+
+def test_no_date_counts_every_roll(rolls: MockCollection):
+    """Without a date, rolls from any time are included."""
+    add_roll(rolls, "Wits", 1, 1)
+    add_roll(rolls, "Wits", 1, 1, date=datetime(2019, 1, 1, tzinfo=UTC))
+    add_roll(rolls, "Wits", 1, 1, use_in_stats=False)
+
+    assert successes(rolls, lifetime=True) == {"Wits": 4}

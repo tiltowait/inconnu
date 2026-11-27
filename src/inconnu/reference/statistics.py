@@ -24,7 +24,7 @@ async def statistics(
     ctx: AppCtx,
     character: str,
     style: str,
-    date_rep: str,
+    date_rep: str | None,
     player: discord.Member | None,
     hidden: bool,
 ):
@@ -32,7 +32,8 @@ async def statistics(
     View the roll statistics for the user's characters.
     Args:
         trait (optional str): The trait to count
-        date (optional date): The date from which to look
+        date_rep (optional str): The YYYYMMDD date from which to look. Without
+            it, every roll counts
 
     If trait is not provided, the bot will simply tally all roll results
     across all characters for the given time period. If it's provided, however,
@@ -40,16 +41,16 @@ async def statistics(
     across all of the user's characters on the server.
     """
     try:
-        date = datetime.strptime(date_rep, "%Y%m%d")
+        date = datetime.strptime(date_rep, "%Y%m%d") if date_rep is not None else None
         owner = await player_lookup(ctx, player, False)
 
         # As Inconnu was originally made for Cape Town by Night, we will use
         # that server's weekly reset time as the cutoff--but only if we aren't
         # looking at the current date
-        if date.date() != datetime.now(UTC).date():
+        if date is not None and date.date() != datetime.now(UTC).date():
             date += timedelta(hours=19)
 
-        if date > datetime.now(UTC).replace(tzinfo=None):
+        if date is not None and date > datetime.now(UTC).replace(tzinfo=None):
             # Can't get stats from the future
             date_fmt = discord.utils.format_dt(date, DT_ST)
             await ctx.respond(f"{date_fmt} is in the future!", ephemeral=True)
@@ -66,10 +67,10 @@ async def statistics(
         await ui.embeds.error(ctx, err, help=__HELP_URL)
 
 
-def trait_successes_pipeline(charid: PydanticObjectId | None, date: datetime) -> list[dict]:
+def trait_successes_pipeline(charid: PydanticObjectId | None, date: datetime | None) -> list[dict]:
     """An aggregation pipeline totaling the successes of each pool operand in
-    a character's rolls since a date. Each result is {_id: operand,
-    successes: total}.
+    a character's rolls since a date (or ever, without one). Each result is
+    {_id: operand, successes: total}.
 
     Stored pools look like "Strength + Animal Ken (Big Cats) - 1". Names have
     spaces, so we split on the operators, then drop any specialties.
@@ -80,8 +81,8 @@ def trait_successes_pipeline(charid: PydanticObjectId | None, date: datetime) ->
             "$match": {
                 "charid": charid,
                 "use_in_stats": True,
-                "date": {"$gte": date},
                 "pool": {"$ne": None},
+                **({"date": {"$gte": date}} if date is not None else {}),
             }
         },
         {
@@ -106,7 +107,7 @@ def trait_successes_pipeline(charid: PydanticObjectId | None, date: datetime) ->
 async def __traits_statistics(
     ctx: AppCtx,
     character: VChar,
-    date: datetime,
+    date: datetime | None,
     hidden: bool,
     *,
     player: discord.Member,
@@ -128,7 +129,7 @@ async def __traits_statistics(
 
         await __display_trait_statistics(ctx, character, stats, date, player, hidden)
     else:
-        if date.year < 2021:
+        if date is None:
             # Lifetime rolls
             await ctx.respond(
                 f"**{character.name}** has never made any trait rolls.", ephemeral=hidden
@@ -146,12 +147,12 @@ async def __display_trait_statistics(
     ctx: AppCtx,
     character: VChar,
     stats: dict[str, int],
-    date: datetime,
+    date: datetime | None,
     owner: discord.Member,
     hidden: bool,
 ):
     """Display the character traits in a paginated embed."""
-    if date.year < 2021:
+    if date is None:
         title = f"{character.name}: Trait successes (Lifetime)"
     else:
         title = f"{character.name}: Trait successes since {discord.utils.format_dt(date, DT_ST)}"
@@ -183,7 +184,9 @@ async def __display_trait_statistics(
     await ctx.respond(embed=embed, ephemeral=hidden)
 
 
-async def __general_statistics(ctx: AppCtx, date: datetime, owner: discord.Member, hidden: bool):
+async def __general_statistics(
+    ctx: AppCtx, date: datetime | None, owner: discord.Member, hidden: bool
+):
     """View the roll statistics for the user's characters."""
     col = db.characters
     pipeline = [
@@ -204,8 +207,8 @@ async def __general_statistics(ctx: AppCtx, date: datetime, owner: discord.Membe
         {"$unwind": "$rolls"},
         {
             "$match": {
-                "rolls.date": {"$gte": date},
                 "rolls.use_in_stats": True,
+                **({"rolls.date": {"$gte": date}} if date is not None else {}),
             }
         },
         {
@@ -265,9 +268,9 @@ async def __general_statistics(ctx: AppCtx, date: datetime, owner: discord.Membe
         await __display_embed(ctx, results, date, owner, hidden)
 
 
-async def __display_text(ctx: AppCtx, results: list[dict], date: datetime, hidden: bool):
+async def __display_text(ctx: AppCtx, results: list[dict], date: datetime | None, hidden: bool):
     """Display the results using plain text."""
-    if date.year < 2021:
+    if date is None:
         fmt_date = "(Lifetime)"
     else:
         fmt_date = "Since " + discord.utils.format_dt(date, DT_ST)
@@ -294,12 +297,12 @@ async def __display_text(ctx: AppCtx, results: list[dict], date: datetime, hidde
 async def __display_embed(
     ctx: AppCtx,
     results: list[dict],
-    date: datetime,
+    date: datetime | None,
     owner: discord.Member,
     hidden: bool,
 ):
     """Display the statistics in an embed."""
-    if date.year < 2021:
+    if date is None:
         fmt_date = "(Lifetime)"
     else:
         fmt_date = "Since " + discord.utils.format_dt(date, DT_ST)

@@ -111,7 +111,7 @@ class ReferenceCommands(CommandCog, name="Reference"):  # pyright: ignore[report
         description="Whether to display general success rates or trait successes",
         choices=["Traits", "General"],
     )
-    @option("date", description="(Optional) YYYYMMDD date to count from", default="19700101")
+    @option("date", description="(Optional) YYYYMMDD date to count from", required=False)
     @char_option("The character whose statistics will be looked up")
     @player_option()
     @option("hidden", description="Whether to hide the results (default true)", default=True)
@@ -119,7 +119,7 @@ class ReferenceCommands(CommandCog, name="Reference"):  # pyright: ignore[report
         self,
         ctx: AppCtx,
         style: str,
-        date: str,
+        date: str | None,
         character: str,
         player: discord.Member,
         hidden: bool,

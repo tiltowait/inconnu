@@ -6,10 +6,8 @@ description: Commands for creating, rolling, and managing macros.
 
 New to macros? Start with the [macros guide](../guides/macros.md).
 
-## /macro create
-
-```
-/macro create name:<name> pool:<pool> hunger:<Yes/No> difficulty:<difficulty>
+```command
+/macro create
 ```
 
 | Option | Description | Notes |
@@ -32,13 +30,11 @@ New to macros? Start with the [macros guide](../guides/macros.md).
 > /macro create name:hunt pool:resolve+medicine hunger:Yes difficulty:3 hunt:Yes comment:Nadea hunts mortuaries for fresh bodies
 > ```
 
-## /vm
+```command
+/vm
+```
 
 Roll a macro.
-
-```
-/vm syntax:<macro> [pool modifier] [hunger] [difficulty]
-```
 
 | Option | Description |
 | --- | --- |
@@ -59,10 +55,8 @@ To change the Difficulty, you must also give Hunger, which can be as simple as `
 > [!NOTE]
 > **Why `/vm`?** If `/vr` is "vampire roll", `/vm` is "vampire roll macro". Keeping it out of the `/macro` group makes it faster to type.
 
-## /macro update
-
-```
-/macro update macro:<macro> parameters:<KEY=VALUE ...>
+```command
+/macro update
 ```
 
 Change one or more of a macro's settings using `KEY=VALUE` pairs:
@@ -86,18 +80,14 @@ Change one or more of a macro's settings using `KEY=VALUE` pairs:
 > /macro update macro:hunt parameters:hunt=yes difficulty=4
 > ```
 
-## /macro list
-
-```
-/macro list character:[character]
+```command
+/macro list
 ```
 
 Lists the character's macros alphabetically, only to you. Long lists have paging buttons.
 
-## /macro delete
-
-```
-/macro delete macro:<macro> character:[character]
+```command
+/macro delete
 ```
 
 > [!CAUTION]

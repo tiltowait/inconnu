@@ -13,6 +13,7 @@ from routes.docs.models import DocPage, DocsBundle, NavItem, NavSection
 DOCS_DIR = Path(__file__).parents[3] / "docs"
 SUMMARY = "SUMMARY.md"
 REDIRECTS = "redirects.yml"
+COMMAND_BLOCK = "```command"
 
 FRONTMATTER = re.compile(r"\A---\n(.*?)\n---\n+", re.DOTALL)
 NAV_ENTRY = re.compile(r"^( *)\* \[(.+?)\]\((.+?)\)$")
@@ -27,19 +28,43 @@ def page_path(file: str) -> str:
     return file.removesuffix(".md")
 
 
-def heading_anchors(markdown: str) -> set[str]:
-    """The anchors for a page's headings, using GitHub's rules: lowercase, drop
-    punctuation and emoji, spaces become hyphens, and repeats get -1, -2, ..."""
-    anchors = set()
-    counts: dict[str, int] = {}
+def command_blocks(markdown: str) -> list[str]:
+    """The command names in a page's ```command blocks, in order. A block is one
+    name, with or without its slash and with its whitespace collapsed, as the
+    app reads it."""
+    return [name for name, _ in _anchor_titles(markdown) if name is not None]
+
+
+def _anchor_titles(markdown: str) -> list[tuple[str | None, str]]:
+    """Each heading and command block that gets an anchor, in order, as
+    (command name or None, title to slug)."""
+    titles: list[tuple[str | None, str]] = []
     in_code = False
+    command: list[str] | None = None  # The open command block's lines
     for line in markdown.splitlines():
         if line.startswith("```"):
             in_code = not in_code
-            continue
-        if in_code or not (match := re.match(r"#{1,6} (.+)", line)):
-            continue
-        slug = re.sub(r"[^\w\- ]", "", match.group(1).strip().lower()).replace(" ", "-")
+            if in_code and line.strip() == COMMAND_BLOCK:
+                command = []
+            elif not in_code and command is not None:
+                name = " ".join(" ".join(command).split()).removeprefix("/")
+                titles.append((name, f"/{name}"))
+                command = None
+        elif command is not None:
+            command.append(line)
+        elif not in_code and (match := re.match(r"#{1,6} (.+)", line)):
+            titles.append((None, match.group(1)))
+    return titles
+
+
+def heading_anchors(markdown: str) -> set[str]:
+    """The anchors for a page's headings, using GitHub's rules: lowercase, drop
+    punctuation and emoji, spaces become hyphens, and repeats get -1, -2, ...
+    A ```command block's card is an h2 anchored like a "## /command" heading."""
+    anchors = set()
+    counts: dict[str, int] = {}
+    for _, title in _anchor_titles(markdown):
+        slug = re.sub(r"[^\w\- ]", "", title.strip().lower()).replace(" ", "-")
         count = counts.get(slug, 0)
         counts[slug] = count + 1
         anchors.add(slug if count == 0 else f"{slug}-{count}")

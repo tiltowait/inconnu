@@ -14,7 +14,9 @@ Roleposting lets you post a message "from" your character rather than your Disco
 > [!TIP]
 > **If your premium membership lapses, you keep your old posts!** You can still edit and delete them and view your bookmarks and tags.
 
-## /post
+```command
+/post
+```
 
 Opens a dialogue where you write your post: up to **8000 characters** across two fields. **Inconnu** splits long posts across several messages as needed.
 
@@ -49,11 +51,15 @@ In the dialogue, you can give the post a **bookmark title**, which lists it in `
 
 Right-click your post and choose **Apps → Post: Edit** or **Apps → Post: Delete**. On mobile, long-press the message and tap **Apps**. A long post is split across several messages, so you edit each one separately, up to 2000 characters.
 
-## /pmnh
+```command
+/pmnh
+```
 
 A shortcut for `/post` with `mentions` required and no header ("post, mentions, no header"). It takes the same options, and `display_header:True` adds the header back.
 
-## /bookmarks
+```command
+/bookmarks
+```
 
 Lists your bookmarked posts, newest first. Click a bookmark's title to jump to the post.
 
@@ -62,7 +68,9 @@ Lists your bookmarked posts, newest first. Click a bookmark's title to jump to t
 > [!TIP]
 > Only you can see your bookmarks, so call them whatever you like.
 
-## /tags
+```command
+/tags
+```
 
 Lists your tags, most-used first, with how many times you've used each. Select tags to see the posts that have all of them, and click the character name to jump to a post.
 
@@ -71,7 +79,9 @@ Lists your tags, most-used first, with how many times you've used each. Select t
 > [!TIP]
 > Only you can see your tags, so call them whatever you like.
 
-## /search
+```command
+/search
+```
 
 Discord's search has trouble with Roleposts. In particular, `from:` doesn't work with them. `/search` finds your posts, or another player's posts in channels whose history you can read. Another player's posts in private threads only show if you can manage threads in that channel.
 

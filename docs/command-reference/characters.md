@@ -8,9 +8,7 @@ New to **Inconnu**? Start with the [Quickstart](../guides/quickstart/README.md).
 
 Most commands that take `player` let [Storytellers](../advanced/storytellers/README.md) work with other players' characters.
 
-## /character wizard
-
-```
+```command
 /character wizard
 ```
 
@@ -18,28 +16,22 @@ Gives you a link to the web-based character creator. Follow the prompts on the w
 
 Once your character exists, add [Traits](traits.md) for anything the wizard didn't cover.
 
-## /character import
-
-```
-/character import source:Progeny file:<file>
+```command
+/character import
 ```
 
 Imports a character exported from [Progeny](https://progeny.odin-matthias.de/) as a JSON file, up to 1 MB.
 
-## /character display
-
-```
-/character display character:[character] player:[player]
+```command
+/character display
 ```
 
 Shows the character's Health, Willpower, Humanity, experience, and other trackers. The **Traits** button shows their Attributes, Skills, and other Traits. If you have several characters and don't name one, you can pick from a list.
 
 You can also right-click a user and choose **Apps → Stats**. Only Storytellers can see other players' characters this way.
 
-## /character update
-
-```
-/character update parameters:<KEY=VALUE ...> character:[character] player:[player]
+```command
+/character update
 ```
 
 Updates any number of trackers at once:
@@ -71,14 +63,14 @@ Numeric keys take `+X` or `-X` to adjust the current value, or `X` to set it. To
 > [!WARNING]
 > Lowering maximum Health or Willpower too far loses damage.
 
-## /character adjust
-
-The same changes as `/character update`, chosen from individual options instead of typed as `KEY=VALUE` pairs: `new_name`, `health`, `willpower`, `humanity`, `template`, `sup_hp`, `agg_hp`, `sup_wp`, `agg_wp`, `stains`, `hunger`, and `potency`.
-
-## /character delete
-
+```command
+/character adjust
 ```
-/character delete character:<character>
+
+The same changes as `/character update`, chosen from individual options instead of typed as `KEY=VALUE` pairs.
+
+```command
+/character delete
 ```
 
 **Inconnu** asks you to confirm first.
@@ -86,35 +78,19 @@ The same changes as `/character update`, chosen from individual options instead 
 > [!CAUTION]
 > **This cannot be undone!** Deleting a character also deletes its Traits, macros, and images.
 
-## /character profile
+```command
+/character profile
+```
 
 Every character has a public profile with a biography and description. [Supporters](https://www.patreon.com/tiltowait) can also add [images](../premium/character-images.md).
 
-```
-/character profile edit:<character>
-```
+With `edit`, opens a dialogue to edit that character's profile. Without it, shows a profile. Anyone can view anyone's profile, including by right-clicking a user and choosing **Apps → Profile**. Some of **Inconnu's** responses link to your profile on the web.
 
-Opens a dialogue to edit the profile.
-
-```
-/character profile character:[character] player:[player]
+```command
+/character convictions
 ```
 
-Shows a profile. Anyone can view anyone's profile, including by right-clicking a user and choosing **Apps → Profile**. Some of **Inconnu's** responses link to your profile on the web.
-
-## /character convictions
-
-```
-/character convictions edit:<character>
-```
-
-Opens a dialogue with three fields for your Convictions.
-
-```
-/character convictions character:[character] player:[player]
-```
-
-Shows a character's Convictions. You can also right-click a user and choose **Apps → Convictions**. Only Storytellers can see other players' Convictions.
+With `edit`, opens a dialogue with three fields for your Convictions. Without it, shows a character's Convictions. You can also right-click a user and choose **Apps → Convictions**. Only Storytellers can see other players' Convictions.
 
 ## RP headers
 

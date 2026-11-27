@@ -85,11 +85,30 @@ def test_page_path(file: str, expected: str):
         ("### Use emojis (server)", {"use-emojis-server"}),
         ("## Notes\n## Notes\n## Notes", {"notes", "notes-1", "notes-2"}),
         ("```\n# comment\n```\n## Real", {"real"}),
+        ("```command\n/macro create\n```\n```\n/vr\n```", {"macro-create"}),
+        ("## /vr\n```command\nvr\n```", {"vr", "vr-1"}),
     ],
 )
 def test_heading_anchors(markdown: str, expected: set[str]):
-    """Anchors follow GitHub's rules, and code blocks aren't headings."""
+    """Anchors follow GitHub's rules, and code blocks aren't headings. Command
+    blocks' commands are anchors, as their cards are."""
     assert loader.heading_anchors(markdown) == expected
+
+
+@pytest.mark.parametrize(
+    "markdown,expected",
+    [
+        ("```command\n/character display\n```", ["character display"]),
+        ("```command\ncharacter   display\n```", ["character display"]),
+        ("```command\n/character\n  display\n```", ["character display"]),
+        ("```\n/vr\n```\n## /roll", []),
+        ("```command\n/vr\n```\n```command\n/roll\n```", ["vr", "roll"]),
+    ],
+)
+def test_command_blocks(markdown: str, expected: list[str]):
+    """A block is one name, slash optional, whitespace collapsed, as the app
+    reads it. Plain code blocks and headings aren't command blocks."""
+    assert loader.command_blocks(markdown) == expected
 
 
 def test_parse_page_frontmatter():

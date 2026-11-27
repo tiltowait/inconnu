@@ -6,10 +6,8 @@ description: The /roll and /vr commands.
 
 New to rolling? Start with [Just the basics](../../guides/quickstart/just-the-basics.md) and [Rolling with Traits](../../guides/quickstart/rolling-with-traits.md).
 
-## /roll
-
-```
-/roll pool:<pool> hunger:<hunger> difficulty:<difficulty>
+```command
+/roll
 ```
 
 | Option | Description |
@@ -23,10 +21,8 @@ New to rolling? Start with [Just the basics](../../guides/quickstart/just-the-ba
 | `impairment_category` | Change the roll's [Impairment](impairment.md) category, or ignore Impairment |
 | `dice` | `Hide` to [hide your dice](hidden-dice.md) from other players |
 
-## /vr
-
-```
-/vr syntax:<pool> [hunger] [difficulty]
+```command
+/vr
 ```
 
 The same as `/roll`, with the pool, Hunger, and Difficulty typed together in `syntax`. It's quicker, especially on mobile, and will feel familiar to Thirst users. `/vr` takes the same other options as `/roll`.

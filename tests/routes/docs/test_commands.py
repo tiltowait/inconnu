@@ -7,9 +7,12 @@ import discord
 import pytest
 
 from bot import InconnuBot
-from routes.docs import commands
+from routes.docs import commands, loader
 from routes.docs.commands import CommandDict
 from routes.docs.models import DocsBundle
+
+# Option types for subcommands and subcommand groups
+SUBCOMMAND_TYPES = {1, 2}
 
 type JsonDicts = list[CommandDict]
 
@@ -27,6 +30,47 @@ def find(dicts: JsonDicts, *path: str) -> CommandDict:
     if len(path) == 1:
         return found
     return find(cast(JsonDicts, found["options"]), *path[1:])
+
+
+def documented_commands() -> list[tuple[str, str]]:
+    """Each command named in the docs' ```command blocks, as (file, name)."""
+    return [
+        (page.file, name)
+        for page in loader.load(loader.DOCS_DIR).pages
+        for name in loader.command_blocks(page.markdown)
+    ]
+
+
+def leaf_commands(dicts: JsonDicts, prefix="") -> set[str]:
+    """The qualified names of the commands that run: no groups."""
+    names = set()
+    for d in dicts:
+        name = f"{prefix}{d['name']}"
+        subs = [o for o in cast(JsonDicts, d["options"]) if o.get("type") in SUBCOMMAND_TYPES]
+        names |= leaf_commands(subs, f"{name} ") if subs else {name}
+    return names
+
+
+def test_leaf_commands(exported: JsonDicts):
+    """Leaves are commands that run, not their groups."""
+    leaves = leaf_commands(exported)
+    assert {"vr", "experience award", "character image upload"} <= leaves
+    assert not {"experience", "character image"} & leaves
+
+
+def test_docs_command_blocks(exported: JsonDicts):
+    """Every ```command block names a command that runs, not a group, since the
+    app only makes cards (and their anchors) for those."""
+    leaves = leaf_commands(exported)
+    unknown = [f"{file}: /{name}" for file, name in documented_commands() if name not in leaves]
+    assert not unknown
+
+
+def test_every_command_documented(exported: JsonDicts):
+    """Every command but the admin commands has a ```command block."""
+    documented = {name for _, name in documented_commands()}
+    missing = sorted(leaf_commands(exported) - documented)
+    assert not missing
 
 
 def test_sorted_by_name(exported: JsonDicts):

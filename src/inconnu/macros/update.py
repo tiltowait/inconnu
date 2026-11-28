@@ -112,7 +112,7 @@ def __validate_parameters(character: VChar, parameters: dict[str, str]) -> Macro
 
         elif key in ("diff", "difficulty"):
             if not value.isdigit() or int(value) < 0:
-                raise ValueError("`difficulty` must be a number greater than 0.")
+                raise ValueError("`difficulty` must be a number, 0 or more.")
             macro_update["difficulty"] = int(value)
 
         elif key == "comment":
@@ -134,16 +134,17 @@ def __validate_parameters(character: VChar, parameters: dict[str, str]) -> Macro
             if value.lower() == "yes":
                 macro_update["staining"] = "apply"
             elif value.lower() == "no":
-                macro_update["staining"] = "no"
+                # As /macro create's No: show the Oblivion reminder, apply nothing
+                macro_update["staining"] = "show"
             else:
-                raise ValueError("`stains` must be `YES` or `NO`.")
+                raise ValueError("`staining` must be `YES` or `NO`.")
 
         elif key == "hunt":
             try:
                 value = bool(strtobool(value))
                 macro_update["hunt"] = value
             except ValueError:
-                raise ValueError("`hunt` requires yes/now or true/false.") from ValueError
+                raise ValueError("`hunt` requires yes/no or true/false.") from ValueError
 
         else:
             raise ValueError(f"Unknown key `{key}`.")

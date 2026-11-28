@@ -21,7 +21,7 @@ When a power calls for a Rouse Check, use `/rouse`; it raises your Hunger on a f
 After your character feeds, use `/slake` to lower their Hunger.
 
 > [!NOTE]
-> **What about frenzy?** If you slake at Hunger 4 or 5, you'll see a red **Hunger Frenzy** button. If your Storyteller calls for a frenzy check, click it.
+> **What about frenzy?** If you slake at Hunger 4 or 5, you'll see a red **Hunger Frenzy (DC 3)** button. If your Storyteller calls for a frenzy check, click it.
 
 ## Humanity and Remorse
 

@@ -8,6 +8,7 @@ import discord
 import pytest
 from discord.ui import Button, Select, TextDisplay
 
+import inconnu.settings.menu as menu_module
 from bot import InconnuBot
 from constants import PATREON, Theme
 from ctx import AppCtx
@@ -17,6 +18,8 @@ from services.emoji import _EmojiManager
 
 ST_ROLE = 1234
 MAX_COMPONENTS = 40  # Discord's limit per message, nested components included
+
+type MockCtx = MagicMock
 
 
 @pytest.fixture
@@ -381,3 +384,42 @@ async def test_menu_within_component_limit(ctx: AppCtx, guild: bool, supporter: 
     menu = SettingsMenu(ctx, scope, admin=True, supporter=supporter)
     total = sum(count_components(component) for component in menu.to_components())
     assert total <= MAX_COMPONENTS
+
+
+def settings_ctx(guild: discord.Guild | None) -> MockCtx:
+    """A context for /settings, invoked in the guild (or a DM)."""
+    ctx = MagicMock(spec=AppCtx)
+    ctx.guild = guild
+    ctx.user = MagicMock(spec=discord.Member)
+    ctx.user.id = 1
+    ctx.respond = AsyncMock()
+    return ctx
+
+
+async def test_server_settings_refused_in_dms():
+    """DMs have no server settings, so the menu isn't shown."""
+    ctx = settings_ctx(None)
+    with (
+        patch.object(menu_module.ui.embeds, "error", autospec=True) as error,
+        patch.object(VGuild, "get_or_fetch", autospec=True) as fetch,
+    ):
+        await menu_module.show(ctx, "guild")
+
+    error.assert_awaited_once_with(ctx, "Server settings are not available in DMs.")
+    fetch.assert_not_awaited()
+    ctx.respond.assert_not_called()
+
+
+async def test_server_settings_in_a_guild():
+    """In a server, the server menu is shown."""
+    ctx = settings_ctx(MagicMock(spec=discord.Guild))
+    vguild = VGuild(guild=1, name="Guild")
+    with (
+        patch.object(VGuild, "get_or_fetch", autospec=True, return_value=vguild),
+        patch.object(menu_module, "is_admin", autospec=True, return_value=False),
+        patch.object(menu_module, "SettingsMenu", autospec=True) as menu,
+    ):
+        await menu_module.show(ctx, "guild")
+
+    assert menu.call_args.args[1] is vguild
+    ctx.respond.assert_awaited_once_with(view=menu.return_value, ephemeral=True)

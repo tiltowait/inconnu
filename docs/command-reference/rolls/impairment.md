@@ -44,7 +44,7 @@ Use it when the pool doesn't say what the roll is. For instance, a Discipline ro
 > [!TIP]
 > **Example:** Your character is mentally Impaired and rolls Wits + Awareness to notice an ambush. Your Storyteller rules it isn't affected:
 >
-> ```
+> ```example
 > /vr syntax:wits+awareness impairment_category:Ignore
 > ```
 

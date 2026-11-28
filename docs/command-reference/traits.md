@@ -6,6 +6,8 @@ description: Commands for adding, updating, and removing Traits.
 
 New to **Inconnu**? The [Quickstart](../guides/quickstart/README.md) walks you through Traits.
 
+[Supporters](https://www.patreon.com/tiltowait) can also edit Traits, specialties, and powers in the [web app](../premium/web-app.md#editing).
+
 ## What are Traits?
 
 A Trait is anything you can roll: Attributes, Skills, Disciplines, and any custom Traits you add. Specialties and Discipline powers attach to a Trait.
@@ -17,104 +19,106 @@ These commands separate Traits with semicolons (`;`) and specialties with commas
 > [!WARNING]
 > **Universal Traits:** Every character has `willpower` and `humanity`, and vampires also have `hunger`, `surge`, `potency`, and `bane` (Bane Severity). You can roll them, and they update with your character's trackers, but you can't create or delete Traits with those names.
 
-## /traits add
+## Managing Traits
 
+```command
+/traits add
 ```
-/traits add traits:<trait=rating; ...> character:[character]
-```
-
-Adds one or more Traits.
 
 > [!TIP]
 > **Example:** Adding Oblivion 4, Fortitude 2, and a custom Trait, Night Driving 2:
 >
-> ```
+> ```example
 > /traits add traits:Oblivion=4; Fortitude=2; Night Driving=2 character:Nadea
 > ```
 
 > [!CAUTION]
 > Adding a Trait that already exists is an error. Use `/traits update` instead.
 
-## /traits update
-
-```
-/traits update traits:<trait=rating; ...> character:[character]
+```command
+/traits update
 ```
 
-Changes the ratings of one or more existing Traits. Use each Trait's full name.
+> [!NOTE]
+> Use each Trait's full name.
 
 > [!TIP]
 > **Example:** Raising Nadea's Awareness to 3:
 >
-> ```
+> ```example
 > /traits update traits:Awareness=3 character:Nadea
 > ```
 
-## /traits rename
-
-```
-/traits rename trait:<trait> new_name:<new name> character:[character]
+```command
+/traits rename
 ```
 
-Renames a Trait, keeping its rating and specialties. Macros that use it are updated, too. Attributes and Skills can't be renamed.
+> [!NOTE]
+> Macros that use the Trait are updated, too. Attributes and Skills can't be renamed.
 
 > [!TIP]
 > **Example:** Renaming Nadea's Night Driving to Getaway Driving:
 >
-> ```
+> ```example
 > /traits rename trait:Night Driving new_name:Getaway Driving character:Nadea
 > ```
 
-## /traits list
-
-```
-/traits list character:[character] player:[player]
+```command
+/traits list
 ```
 
-Shows the character's Traits, grouped by category, plus their specialties and powers. You can also right-click a user and choose **Apps → Traits**. Only Storytellers can see other players' Traits.
+You can also right-click a user and choose **Apps → Traits**. Only Storytellers can see other players' Traits.
 
-## /traits delete
-
+```command
+/traits delete
 ```
-/traits delete traits:<trait; ...> character:[character]
-```
-
-Removes one or more Traits.
 
 > [!TIP]
 > **Example:** Removing Oblivion and Fortitude:
 >
-> ```
+> ```example
 > /traits delete traits:Oblivion; Fortitude character:Nadea
 > ```
 
 > [!CAUTION]
 > **This is permanent!** There is no confirmation.
 
-## /disciplines
-
-```
-/disciplines add disciplines:<discipline=rating; ...>
-/disciplines update disciplines:<discipline=rating; ...>
-/disciplines remove disciplines:<discipline; ...>
-```
+## Disciplines
 
 The same as the `/traits` commands, but for Disciplines. See [Disciplines & powers](../guides/quickstart/disciplines-and-powers.md).
 
-## /specialties
+```command
+/disciplines add
+```
 
+```command
+/disciplines update
 ```
-/specialties add specialties:<skill=specialty, ...; ...>
-/specialties remove specialties:<skill=specialty, ...; ...>
+
+```command
+/disciplines remove
 ```
+
+## Specialties
 
 See [Specialties](../guides/quickstart/specialties.md).
 
-## /powers
+```command
+/specialties add
+```
 
+```command
+/specialties remove
 ```
-/powers add powers:<discipline=power, ...; ...>
-/powers remove powers:<discipline=power, ...; ...>
-```
+
+## Powers
 
 See [Disciplines & powers](../guides/quickstart/disciplines-and-powers.md).
+
+```command
+/powers add
+```
+
+```command
+/powers remove
+```

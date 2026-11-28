@@ -22,7 +22,7 @@ class Gameplay(CommandCog, name="Gameplay"):  # pyright: ignore[reportCallIssue,
 
     docs = {
         "Rolls": docs_url("command-reference/rolls"),
-        "Gameplay Shortcuts": docs_url("guides/gameplay-shortcuts"),
+        "Gameplay Shortcuts": docs_url("command-reference/gameplay-shortcuts"),
     }
 
     def __init__(self, bot: InconnuBot):
@@ -131,7 +131,7 @@ class Gameplay(CommandCog, name="Gameplay"):  # pyright: ignore[reportCallIssue,
         ctx: AppCtx,
         character: str,
     ):
-        """Heal a character's Aggravated damage, performing three Rouse Checks."""
+        """Heal one Aggravated Health damage, performing three Rouse Checks."""
         await inconnu.misc.aggheal(ctx, character)
 
     @slash_command(contexts={discord.InteractionContextType.guild})
@@ -147,7 +147,7 @@ class Gameplay(CommandCog, name="Gameplay"):  # pyright: ignore[reportCallIssue,
     @slash_command(contexts={discord.InteractionContextType.guild})
     @option(
         "ministry_alt",
-        description="Use the alternate Ministry bane, Cold-Blooded. (Default false)",
+        description="Use the alternate Ministry bane, Cold-Blooded (default false)",
         default=False,
     )
     @inconnu.options.char_option("The character to Blush")
@@ -176,7 +176,7 @@ class Gameplay(CommandCog, name="Gameplay"):  # pyright: ignore[reportCallIssue,
     )
     @option(
         "bonus",
-        description="A dice bonus to apply to the roll",
+        description="A dice bonus or advantage to apply to the roll",
         choices=[
             *(OptionChoice(a.display, a.value) for a in FrenzyAdvantage),
             *(str(n) for n in range(1, MAX_FRENZY_BONUS + 1)),
@@ -251,7 +251,9 @@ class Gameplay(CommandCog, name="Gameplay"):  # pyright: ignore[reportCallIssue,
         await inconnu.misc.rouse(ctx, character, count, purpose, bool(reroll))
 
     @slash_command(contexts={discord.InteractionContextType.guild})
-    @option("amount", description="amount", choices=inconnu.options.ratings(1, 5))
+    @option(
+        "amount", description="The amount of Hunger to slake", choices=inconnu.options.ratings(1, 5)
+    )
     @char_option("The character feeding")
     async def slake(
         self,

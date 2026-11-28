@@ -15,7 +15,7 @@ from utils import get_avatar, get_message
 from utils.text import pluralize
 from utils.urls import docs_url, web_asset
 
-__HELP_URL = docs_url("guides/gameplay-shortcuts#frenzy-checks")
+__HELP_URL = docs_url("command-reference/gameplay-shortcuts#frenzy")
 FRENZY_FAIL_COLOR = 0x880000
 
 

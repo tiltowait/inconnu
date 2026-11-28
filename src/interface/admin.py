@@ -43,24 +43,24 @@ class AdminCog(commands.Cog):
     @option("description", description="The message's main content")
     @option("field1_name", description="The name of the first field", required=False)
     @option("field1_value", description="The first field's contents", required=False)
-    @option("field2_name", description="The name of the first field", required=False)
-    @option("field2_value", description="The first field's contents", required=False)
+    @option("field2_name", description="The name of the second field", required=False)
+    @option("field2_value", description="The second field's contents", required=False)
     async def announce(
         self,
         ctx: AppCtx,
         title: str,
         description: str,
-        field1_name: str,
-        field1_value: str,
-        field2_name: str,
-        field2_value: str,
+        field1_name: str | None,
+        field1_value: str | None,
+        field2_name: str | None,
+        field2_value: str | None,
     ):
         """Set the Message of the Day."""
         title = " ".join(title.split())
         description = " ".join(description.split())
 
         if not (title and description):
-            await ctx.respond("`title` and `content` can't be empty!", ephemeral=True)
+            await ctx.respond("`title` and `description` can't be empty!", ephemeral=True)
             return
 
         embed = discord.Embed(title=title, description=description)
@@ -68,25 +68,21 @@ class AdminCog(commands.Cog):
         if self.bot.user is not None:
             embed.set_author(name="Announcement", icon_url=self.bot.user.display_avatar)
 
-        try:
-            for field, value in (
-                (field1_name, field1_value),
-                (field2_name, field2_value),
-            ):
-                if field:
-                    field = " ".join(field.split())
-                    value = " ".join(value.split())
-                    if not (field and value):
-                        await ctx.respond("Field names and values can't be empty!", ephemeral=True)
-                        return
-                    embed.add_field(name=field, value=value, inline=False)
+        for field, value in ((field1_name, field1_value), (field2_name, field2_value)):
+            if field:
+                if value is None:
+                    await ctx.respond("A field must have an associated value!", ephemeral=True)
+                    return
+                field = " ".join(field.split())
+                value = " ".join(value.split())
+                if not (field and value):
+                    await ctx.respond("Field names and values can't be empty!", ephemeral=True)
+                    return
+                embed.add_field(name=field, value=value, inline=False)
 
-            # Set the MotD
-            self.bot.set_motd(embed)
-            await ctx.respond("Announcement set!", ephemeral=True)
-
-        except AttributeError:
-            await ctx.respond("A field must have an associated value!", ephemeral=True)
+        # Set the MotD
+        self.bot.set_motd(embed)
+        await ctx.respond("Announcement set!", ephemeral=True)
 
     @discord.slash_command(guild_ids=[settings.admin_server])
     @discord.default_permissions(administrator=True)

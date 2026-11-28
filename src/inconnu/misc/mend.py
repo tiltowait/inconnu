@@ -13,7 +13,7 @@ from services.haven import haven
 from utils import get_message
 from utils.urls import docs_url
 
-__HELP_URL = docs_url("guides/gameplay-shortcuts#mending-damage")
+__HELP_URL = docs_url("command-reference/gameplay-shortcuts#mend")
 
 
 class MendOutcome(NamedTuple):

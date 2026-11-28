@@ -12,6 +12,7 @@ import ui
 from ctx import AppCtx
 from inconnu.options import char_option, player_option
 from interface import CommandCog
+from models import VChar
 from utils import decorators, not_on_lockdown
 from utils.permissions import is_storyteller
 from utils.text import strtobool
@@ -100,7 +101,7 @@ class Characters(CommandCog, name="Characters"):  # pyright: ignore[reportCallIs
         await inconnu.character.display_requested(ctx, character, player=player)
 
     @character.command(name="update")
-    @option("parameters", description="KEY=VALUE parameters (see /help characters)")
+    @option("parameters", description="KEY=VALUE pairs (e.g. sh+2 hunger=3)")
     @char_option("The character to update")
     @player_option()
     async def character_update(
@@ -118,13 +119,13 @@ class Characters(CommandCog, name="Characters"):  # pyright: ignore[reportCallIs
     @option(
         "health",
         description="The new Health rating",
-        choices=inconnu.options.ratings(4, 20),
+        choices=inconnu.options.ratings(VChar.MIN_HEALTH, VChar.MAX_HEALTH),
         required=False,
     )
     @option(
         "willpower",
         description="The new Willpower rating",
-        choices=inconnu.options.ratings(3, 20),
+        choices=inconnu.options.ratings(VChar.MIN_WILLPOWER, VChar.MAX_WILLPOWER),
         required=False,
     )
     @option(
@@ -249,7 +250,7 @@ class Characters(CommandCog, name="Characters"):  # pyright: ignore[reportCallIs
 
     @character.command(name="convictions")
     @char_option("The character to show")
-    @player_option(description="The character's owner (does not work with EDIT)")
+    @player_option(description="The character's owner (Storyteller only; does not work with EDIT)")
     @char_option("The character whose convictions to edit", param="edit")
     async def character_convictions(
         self,
@@ -258,7 +259,7 @@ class Characters(CommandCog, name="Characters"):  # pyright: ignore[reportCallIs
         player: discord.Member,
         edit: str,
     ):
-        """Show a character's Convictions."""
+        """Show or edit a character's Convictions."""
         if not edit:
             await inconnu.character.convictions_show(ctx, character, player=player, ephemeral=False)
         else:
@@ -276,7 +277,7 @@ class Characters(CommandCog, name="Characters"):  # pyright: ignore[reportCallIs
     @inconnu.options.player_option(description="The character's owner")
     @option(
         "controls",
-        description="Who can press the pager buttons? (Default everyone)",
+        description="Who can press the pager buttons (default everyone)",
         choices=["Everyone", "Only me"],
         default="Everyone",
     )
@@ -317,7 +318,7 @@ def _check_number(label, value):
         int(value)  # The user might have given a +/-, so we can't use .isdigit()
         return True
     except ValueError:
-        raise ValueError(f"`{label}` must be a number (with or without `+/-`.") from ValueError
+        raise ValueError(f"`{label}` must be a number (with or without `+/-`).") from ValueError
 
 
 def setup(bot: InconnuBot):

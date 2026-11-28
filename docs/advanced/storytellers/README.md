@@ -18,5 +18,6 @@ In addition, Storytellers can:
 * [Transfer characters](character-transfers.md) between players
 * Make and use [SPCs](../../command-reference/characters.md#character-wizard)
 * Leave rolls out of [statistics](../../command-reference/miscellaneous.md#statistics)
+* Edit and damage players' characters, and play SPCs, in the [web app](../../premium/web-app.md#storytellers) (supporters)
 
 Only admins can change [server settings](../server-settings.md#server-settings).

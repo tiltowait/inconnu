@@ -86,6 +86,7 @@ class InconnuBot(discord.AutoShardedBot):
             self.me.id,
             permissions=discord.Permissions(
                 send_messages=True,
+                embed_links=True,
                 manage_webhooks=True,
             ),
             scopes=("applications.commands", "bot"),

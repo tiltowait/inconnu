@@ -13,7 +13,7 @@ from services.haven import haven
 from utils import get_message
 from utils.urls import docs_url
 
-__HELP_URL = docs_url("guides/gameplay-shortcuts#slaking-hunger")
+__HELP_URL = docs_url("command-reference/gameplay-shortcuts#slake")
 FRENZY_HUNGER = 4  # Slaking from this Hunger or more calls for a frenzy check
 
 

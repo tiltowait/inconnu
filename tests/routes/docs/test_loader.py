@@ -9,7 +9,8 @@ import pytest
 from routes.docs import loader
 from routes.docs.models import DocPage
 
-LINK = re.compile(r"\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
+# A link's target, with an optional title that may hold escaped quotes
+LINK = re.compile(r'\]\(([^)\s]+)(?:\s+"(?:[^"\\]|\\.)*")?\)')
 
 SUMMARY = """# Table of contents
 
@@ -85,11 +86,30 @@ def test_page_path(file: str, expected: str):
         ("### Use emojis (server)", {"use-emojis-server"}),
         ("## Notes\n## Notes\n## Notes", {"notes", "notes-1", "notes-2"}),
         ("```\n# comment\n```\n## Real", {"real"}),
+        ("```command\n/macro create\n```\n```\n/vr\n```", {"macro-create"}),
+        ("## /vr\n```command\nvr\n```", {"vr", "vr-1"}),
     ],
 )
 def test_heading_anchors(markdown: str, expected: set[str]):
-    """Anchors follow GitHub's rules, and code blocks aren't headings."""
+    """Anchors follow GitHub's rules, and code blocks aren't headings. Command
+    blocks' commands are anchors, as their cards are."""
     assert loader.heading_anchors(markdown) == expected
+
+
+@pytest.mark.parametrize(
+    "markdown,expected",
+    [
+        ("```command\n/character display\n```", ["character display"]),
+        ("```command\ncharacter   display\n```", ["character display"]),
+        ("```command\n/character\n  display\n```", ["character display"]),
+        ("```\n/vr\n```\n## /roll", []),
+        ("```command\n/vr\n```\n```command\n/roll\n```", ["vr", "roll"]),
+    ],
+)
+def test_command_blocks(markdown: str, expected: list[str]):
+    """A block is one name, slash optional, whitespace collapsed, as the app
+    reads it. Plain code blocks and headings aren't command blocks."""
+    assert loader.command_blocks(markdown) == expected
 
 
 def test_parse_page_frontmatter():
@@ -185,6 +205,13 @@ def test_assets(tmp_path: Path):
     assert loader.assets(tmp_path) == {"image.png": tmp_path / "assets" / "image.png"}
 
 
+def test_assets_skip_dotfiles(tmp_path: Path):
+    """Dotfiles, like Finder's .DS_Store, aren't assets."""
+    write_docs(tmp_path, {"README.md": "# Home\n"})
+    (tmp_path / "assets" / ".DS_Store").write_bytes(b"")
+    assert loader.assets(tmp_path) == {"image.png": tmp_path / "assets" / "image.png"}
+
+
 def redirect_pages() -> list[DocPage]:
     """Pages for redirect tests: a macro reference with a heading per command."""
     return [
@@ -266,6 +293,47 @@ def test_real_docs_links():
     one, or an asset."""
     bundle = loader.load(loader.DOCS_DIR)
     assert broken_links(bundle.pages, loader.DOCS_DIR) == []
+
+
+def linked_assets(pages: list[DocPage]) -> set[str]:
+    """The names of the assets the pages link to, outside of code blocks."""
+    linked = set()
+    for page in pages:
+        in_code = False
+        for line in page.markdown.splitlines():
+            if line.startswith("```"):
+                in_code = not in_code
+            if in_code:
+                continue
+            for link in LINK.findall(line):
+                target = link.partition("#")[0]
+                file = posixpath.normpath(posixpath.join(posixpath.dirname(page.file), target))
+                if file.startswith("assets/"):
+                    linked.add(posixpath.basename(file))
+    return linked
+
+
+def test_real_docs_assets_used():
+    """Every asset is used by some page, so stale images don't pile up."""
+    bundle = loader.load(loader.DOCS_DIR)
+    unused = set(loader.assets(loader.DOCS_DIR)) - linked_assets(bundle.pages)
+    assert not unused
+
+
+def test_linked_assets(tmp_path: Path):
+    """Asset links count relative to the linking page, even with escaped quotes
+    in their titles; links in code blocks and to pages don't."""
+    write_docs(
+        tmp_path,
+        {
+            "README.md": "# Home\n\n![a](assets/image.png)\n",
+            "guides/page.md": (
+                '# Page\n\n![b](../assets/other.webp "A \\"quoted\\" title") [home](../README.md)\n'
+                "```\n![skipped](../assets/code.png)\n```\n"
+            ),
+        },
+    )
+    assert linked_assets(loader.load(tmp_path).pages) == {"image.png", "other.webp"}
 
 
 def test_broken_links(tmp_path: Path):

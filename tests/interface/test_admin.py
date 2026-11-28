@@ -1,4 +1,4 @@
-"""Tests for interface/admin.py's lockdown commands."""
+"""Tests for interface/admin.py's announcement and lockdown commands."""
 
 from collections.abc import Callable, Generator
 from contextlib import AbstractContextManager
@@ -167,3 +167,44 @@ async def test_lockdown_end(
 
     assert bot.lockdown is None
     ctx.respond.assert_awaited_once_with("Removed lockdown.", ephemeral=True)
+
+
+async def announce(
+    cog: admin_module.AdminCog,
+    ctx: MockCtx,
+    title: str,
+    description: str,
+    *fields: str | None,
+):
+    """Run /announce with up to two (name, value) fields, given flat."""
+    padded = [*fields, *([None] * (4 - len(fields)))]
+    await cog.announce.callback(cog, ctx, title, description, *padded)
+
+
+async def test_announce_sets_motd(cog: admin_module.AdminCog, bot: MockBot, ctx: MockCtx):
+    """The announcement becomes the MOTD, with its fields' whitespace collapsed."""
+    await announce(cog, ctx, "Title", "Body", "Name", "Some   value")
+
+    embed: discord.Embed = bot.set_motd.call_args.args[0]
+    assert embed.title == "Title"
+    assert embed.description == "Body"
+    assert [(f.name, f.value) for f in embed.fields] == [("Name", "Some value")]
+    ctx.respond.assert_awaited_once_with("Announcement set!", ephemeral=True)
+
+
+async def test_announce_empty_text(cog: admin_module.AdminCog, bot: MockBot, ctx: MockCtx):
+    """Blank text is refused, naming the options."""
+    await announce(cog, ctx, "Title", "   ")
+
+    bot.set_motd.assert_not_called()
+    ctx.respond.assert_awaited_once_with(
+        "`title` and `description` can't be empty!", ephemeral=True
+    )
+
+
+async def test_announce_field_without_value(cog: admin_module.AdminCog, bot: MockBot, ctx: MockCtx):
+    """A field name needs a value."""
+    await announce(cog, ctx, "Title", "Body", "Name", None)
+
+    bot.set_motd.assert_not_called()
+    ctx.respond.assert_awaited_once_with("A field must have an associated value!", ephemeral=True)

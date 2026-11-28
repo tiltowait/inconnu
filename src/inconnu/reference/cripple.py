@@ -9,7 +9,7 @@ from ctx import AppCtx
 from utils import get_avatar
 from utils.urls import docs_url
 
-__HELP_URL = docs_url("guides/gameplay-shortcuts#crippling-injuries")
+__HELP_URL = docs_url("command-reference/miscellaneous#cripple")
 
 
 class Injury(NamedTuple):

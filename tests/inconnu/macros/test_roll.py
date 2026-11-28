@@ -21,6 +21,8 @@ from tests.characters import gen_char
 # inconnu.macros exports a roll() function, which shadows the module
 HUNT_LISTENERS: dict = getattr(importlib.import_module("inconnu.macros.roll"), "__HUNT_LISTENERS")
 
+type MockHaven = MagicMock
+
 
 @pytest.fixture(autouse=True)
 def clear_hunt_listeners() -> Iterator[None]:
@@ -88,7 +90,7 @@ def ctx(owner: discord.Member) -> AppCtx:
 
 
 @pytest.fixture
-def mock_haven(character: VChar) -> Iterator[MagicMock]:
+def mock_haven(character: VChar) -> Iterator[MockHaven]:
     """Select the character, which has a hunting macro."""
     character.macros.append(
         VCharMacro(
@@ -372,7 +374,7 @@ async def test_failed_hunt_reroll_listener(
 
 async def test_hidden_hunt_disallowed(
     ctx: AppCtx,
-    mock_haven: MagicMock,
+    mock_haven: MockHaven,
     mock_display_outcome: AsyncMock,
     mock_hidden_dice_permissions: AsyncMock,
 ):
@@ -391,6 +393,23 @@ async def test_hidden_hunt_disallowed(
     assert (
         respond.await_args.kwargs["embed"].description == "This server doesn't allow hidden dice."
     )
+
+
+@pytest.mark.parametrize("hide_dice", [False, True])
+async def test_rouse_private_when_hidden(
+    ctx: AppCtx, character: VChar, mock_haven: MockHaven, hide_dice: bool
+):
+    """A hidden roll's Rouse Checks are private, as its other results are."""
+    hunt_macro = character.find_macro("hunt")
+    hunt_macro.pool = []
+    hunt_macro.rouses = 1
+
+    with patch("inconnu.macros.roll.rouse", new_callable=AsyncMock) as mock_rouse:
+        await roll_macro(ctx, "hunt", hide_dice=hide_dice)
+
+    mock_rouse.assert_awaited_once()
+    assert mock_rouse.await_args is not None
+    assert mock_rouse.await_args.kwargs["ephemeral"] is hide_dice
 
 
 # Macro modifiers

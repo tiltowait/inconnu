@@ -127,3 +127,50 @@ async def test_rename_must_be_free(
     names = [macro.name for macro in character.macros]
     assert names == (["other", name] if allowed else ["other", "test"])
     assert mock_error.await_count == (0 if allowed else 1)
+
+
+@pytest.mark.parametrize("value,stored", [("yes", "apply"), ("no", "show"), ("No", "show")])
+async def test_staining_matches_create(
+    ctx: AppCtx, character: VChar, mock_error: AsyncMock, value: str, stored: str
+):
+    """staining stores what /macro create's Yes and No do."""
+    with patch.object(VChar, "save_changes", new_callable=AsyncMock):
+        await update(ctx, character, "test", f"staining={value}")
+
+    mock_error.assert_not_awaited()
+    assert character.find_macro("test").staining == stored
+
+
+async def test_invalid_hunt_error(ctx: AppCtx, character: VChar, mock_error: AsyncMock):
+    """An invalid hunt value names the accepted ones."""
+    await update(ctx, character, "test", "hunt=maybe")
+
+    mock_error.assert_awaited_once()
+    assert "`hunt` requires yes/no or true/false." in str(mock_error.call_args.args[1])
+
+
+@pytest.mark.parametrize(
+    "parameter,message",
+    [
+        ("staining=maybe", "`staining` must be `YES` or `NO`."),
+        ("difficulty=-1", "`difficulty` must be a number, 0 or more."),
+    ],
+)
+async def test_invalid_value_errors(
+    ctx: AppCtx, character: VChar, mock_error: AsyncMock, parameter: str, message: str
+):
+    """Invalid values are reported under the documented key, with the real
+    limits."""
+    await update(ctx, character, "test", parameter)
+
+    mock_error.assert_awaited_once()
+    assert message in str(mock_error.call_args.args[1])
+
+
+async def test_difficulty_zero_allowed(ctx: AppCtx, character: VChar, mock_error: AsyncMock):
+    """A difficulty of 0 is allowed."""
+    with patch.object(VChar, "save_changes", new_callable=AsyncMock):
+        await update(ctx, character, "test", "difficulty=0")
+
+    mock_error.assert_not_awaited()
+    assert character.find_macro("test").difficulty == 0

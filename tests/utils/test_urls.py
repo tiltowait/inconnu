@@ -34,8 +34,8 @@ def test_docs_url():
     """Docs URLs point at the docs site, keeping any anchor."""
     assert docs_url("guides/quickstart") == "https://inconnu.app/docs/guides/quickstart"
     assert (
-        docs_url("guides/gameplay-shortcuts#rouse-checks")
-        == "https://inconnu.app/docs/guides/gameplay-shortcuts#rouse-checks"
+        docs_url("command-reference/gameplay-shortcuts#rouse")
+        == "https://inconnu.app/docs/command-reference/gameplay-shortcuts#rouse"
     )
 
 

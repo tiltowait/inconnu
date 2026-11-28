@@ -1,6 +1,6 @@
 """Pydantic models for the docs API."""
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, JsonValue
 
 
 class NavItem(BaseModel):
@@ -33,10 +33,13 @@ class DocPage(BaseModel):
 
 
 class DocsBundle(BaseModel):
-    """Every docs page plus the sidebar and redirects. version changes whenever
-    they do. redirects maps old page paths to their new path and anchor."""
+    """Every docs page plus the sidebar, redirects, and slash commands. version
+    changes whenever they do. redirects maps old page paths to their new path
+    and anchor. commands are the dicts py-cord sends Discord, with each option's
+    default added."""
 
     version: str
     nav: list[NavSection]
     pages: list[DocPage]
     redirects: dict[str, str] = Field(default_factory=dict)
+    commands: list[dict[str, JsonValue]] = Field(default_factory=list)

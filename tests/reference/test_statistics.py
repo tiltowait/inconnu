@@ -1,15 +1,22 @@
 """Tests for inconnu/reference/statistics.py."""
 
+import importlib
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
+from unittest.mock import MagicMock, patch
 
 import mongomock
 import pytest
 from beanie import PydanticObjectId
 
-from inconnu.reference.statistics import trait_successes_pipeline
+from ctx import AppCtx
+from inconnu.reference.statistics import statistics, trait_successes_pipeline
+
+# inconnu.reference exports a statistics() function that shadows the module
+statistics_module = importlib.import_module("inconnu.reference.statistics")
 
 type MockCollection = mongomock.Collection
+type MockCtx = MagicMock
 
 CHARID = PydanticObjectId()
 SINCE = datetime(2026, 1, 1, tzinfo=UTC)
@@ -47,9 +54,10 @@ def add_roll(
     )
 
 
-def successes(rolls: MockCollection) -> dict[str, int]:
-    """Run the pipeline, returning each operand's total successes."""
-    docs = rolls.aggregate(trait_successes_pipeline(CHARID, SINCE))
+def successes(rolls: MockCollection, lifetime=False) -> dict[str, int]:
+    """Run the pipeline, returning each operand's total successes since SINCE,
+    or ever if lifetime."""
+    docs = rolls.aggregate(trait_successes_pipeline(CHARID, None if lifetime else SINCE))
     return {doc["_id"]: doc["successes"] for doc in docs}
 
 
@@ -85,3 +93,40 @@ def test_filtered_rolls(rolls: MockCollection):
     add_roll(rolls, None, 1, 1)
 
     assert successes(rolls) == {"Wits": 2}
+
+
+def test_no_date_counts_every_roll(rolls: MockCollection):
+    """Without a date, rolls from any time are included."""
+    add_roll(rolls, "Wits", 1, 1)
+    add_roll(rolls, "Wits", 1, 1, date=datetime(2019, 1, 1, tzinfo=UTC))
+    add_roll(rolls, "Wits", 1, 1, use_in_stats=False)
+
+    assert successes(rolls, lifetime=True) == {"Wits": 4}
+
+
+async def test_invalid_date():
+    """An unparsable date is reported as one, before anything is looked up."""
+    ctx: MockCtx = MagicMock(spec=AppCtx)
+    with (
+        patch.object(statistics_module.ui.embeds, "error", autospec=True) as error,
+        patch.object(statistics_module, "player_lookup", autospec=True) as lookup,
+    ):
+        await statistics(ctx, "", "General", "2026-01-01", None, False)
+
+    error.assert_awaited_once_with(ctx, "`2026-01-01` is not a valid date.")
+    lookup.assert_not_called()
+
+
+async def test_other_value_errors_not_reported_as_dates():
+    """A ValueError after the date is parsed isn't mistaken for a bad date."""
+    ctx: MockCtx = MagicMock(spec=AppCtx)
+    with (
+        patch.object(statistics_module.ui.embeds, "error", autospec=True) as error,
+        patch.object(
+            statistics_module, "player_lookup", autospec=True, side_effect=ValueError("boom")
+        ),
+        pytest.raises(ValueError, match="boom"),
+    ):
+        await statistics(ctx, "", "General", None, None, False)
+
+    error.assert_not_called()

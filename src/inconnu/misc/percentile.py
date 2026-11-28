@@ -1,13 +1,10 @@
-"""misc/percentile.py - Roll a percentaile."""
+"""misc/percentile.py - Roll a percentile."""
 
 import inconnu
+from ctx import AppCtx
 
 
-async def percentile(ctx, ceiling: int):
-    """Roll between 1 and the ceiling."""
-    if ceiling < 1:
-        await ctx.respond("The ceiling must be greater than 0!", ephemeral=True)
-        return
-
+async def percentile(ctx: AppCtx, ceiling: int):
+    """Roll between 1 and the ceiling, which /random's option keeps at 2 or more."""
     result = inconnu.random(ceiling)
     await ctx.respond(f"Rolling 1-{ceiling}: **{result}**")

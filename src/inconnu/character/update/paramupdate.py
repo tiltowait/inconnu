@@ -102,7 +102,7 @@ def update_humanity(character: VChar, delta: str) -> str:
 
 
 def update_stains(character: VChar, delta: str) -> str:
-    """Apply or remove superficial health damage."""
+    """Apply or remove Stains."""
     return __update_humanity(character, "stains", delta)
 
 
@@ -117,12 +117,12 @@ def update_ah(character: VChar, delta: str) -> str:
 
 
 def update_sw(character: VChar, delta: str) -> str:
-    """Apply or remove superficial health damage."""
+    """Apply or remove superficial Willpower damage."""
     return __update_damage(character, Tracker.WILLPOWER, Damage.SUPERFICIAL, delta)
 
 
 def update_aw(character: VChar, delta: str) -> str:
-    """Apply or remove aggravated health damage."""
+    """Apply or remove aggravated Willpower damage."""
     return __update_damage(character, Tracker.WILLPOWER, Damage.AGGRAVATED, delta)
 
 

@@ -18,7 +18,7 @@ from utils import get_message
 from utils.text import pluralize
 from utils.urls import docs_url, web_asset
 
-__HELP_URL = docs_url("guides/gameplay-shortcuts#rouse-checks")
+__HELP_URL = docs_url("command-reference/gameplay-shortcuts#rouse")
 GHOUL_ROUSE_TITLE = "Ghoul Rouse Damage"
 
 

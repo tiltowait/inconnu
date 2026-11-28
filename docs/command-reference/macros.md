@@ -6,66 +6,44 @@ description: Commands for creating, rolling, and managing macros.
 
 New to macros? Start with the [macros guide](../guides/macros.md).
 
-## /macro create
+[Supporters](https://www.patreon.com/tiltowait) can also create, edit, and delete macros in the [web app](../premium/web-app.md#macros).
 
-```
-/macro create name:<name> pool:<pool> hunger:<Yes/No> difficulty:<difficulty>
+```command
+/macro create
 ```
 
-| Option | Description | Notes |
-| --- | --- | --- |
-| `name` | The macro's name | Letters and underscores; up to 50 characters |
-| `pool` | The roll's pool | Same syntax as [rolls](../guides/quickstart/rolling-with-traits.md); may be `0` if the macro makes Rouse Checks |
-| `hunger` | Whether to use the character's current Hunger | |
-| `difficulty` | The default Difficulty | Can be changed when rolling |
-| `rouses` | Rouse Checks to make when rolled | 0–5; default 0 |
-| `reroll_rouses` | Whether to re-roll the Rouse Checks | Default `No` |
-| `staining` | Whether the Rouse Checks can give a Stain (Oblivion) | Default `No`; see [Oblivion Stains](../advanced/server-settings.md#oblivion-stains) |
-| `hunt` | Offer a menu to slake Hunger when the roll succeeds | Default `No` |
-| `comment` | A comment shown with the roll | Up to 300 characters |
-| `character` | The character who owns the macro | |
+> [!NOTE]
+> `staining` follows the server's [Oblivion Stains](../advanced/server-settings.md#oblivion-stains) setting.
 
 > [!TIP]
 > **Example:** A hunting macro with a Difficulty of 3:
 >
+> ```example
+> /macro create name:hunt pool:resolve+medicine hunger:Yes difficulty:3 hunt:Yes comment:Nadea prowls mortuaries for fresh bodies
 > ```
-> /macro create name:hunt pool:resolve+medicine hunger:Yes difficulty:3 hunt:Yes comment:Nadea hunts mortuaries for fresh bodies
-> ```
 
-## /vm
-
-Roll a macro.
-
-```
-/vm syntax:<macro> [pool modifier] [hunger] [difficulty]
+```command
+/vm
 ```
 
-| Option | Description |
-| --- | --- |
-| `syntax` | The macro's name, optionally followed by one-time changes to the pool, Hunger, and Difficulty |
-| `character` | The character who owns the macro |
-| `impairment_category` | Change the roll's [Impairment](rolls/impairment.md) category, or ignore Impairment |
-| `dice` | `Hide` to [hide your dice](rolls/hidden-dice.md) from other players |
-
-To change the Difficulty, you must also give Hunger, which can be as simple as `hunger` (the character's current Hunger).
+> [!NOTE]
+> To change the Difficulty, you must also give Hunger, which can be as simple as `hunger` (the character's current Hunger).
 
 > [!TIP]
 > **Example:** Rolling _hunt_ with a two-die penalty, current Hunger, and Difficulty 4:
 >
-> ```
+> ```example
 > /vm syntax:hunt-2 hunger 4
 > ```
 
 > [!NOTE]
-> **Why `/vm`?** If `/vr` is "vampire roll", `/vm` is "vampire roll macro". Keeping it out of the `/macro` group makes it faster to type.
+> **Why `/vm`?** If `/vr` is "vampire roll", `/vm` is "vampire macro". Keeping it out of the `/macro` group makes it faster to type.
 
-## /macro update
-
-```
-/macro update macro:<macro> parameters:<KEY=VALUE ...>
+```command
+/macro update
 ```
 
-Change one or more of a macro's settings using `KEY=VALUE` pairs:
+`parameters` takes any number of `KEY=VALUE` pairs:
 
 | Key | Description | Notes |
 | --- | --- | --- |
@@ -82,22 +60,19 @@ Change one or more of a macro's settings using `KEY=VALUE` pairs:
 > [!TIP]
 > **Example:** Making _hunt_ a hunt macro and raising its Difficulty to 4:
 >
-> ```
+> ```example
 > /macro update macro:hunt parameters:hunt=yes difficulty=4
 > ```
 
-## /macro list
-
-```
-/macro list character:[character]
+```command
+/macro list
 ```
 
-Lists the character's macros alphabetically, only to you. Long lists have paging buttons.
+> [!NOTE]
+> Only you see the list.
 
-## /macro delete
-
-```
-/macro delete macro:<macro> character:[character]
+```command
+/macro delete
 ```
 
 > [!CAUTION]

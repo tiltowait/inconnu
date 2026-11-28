@@ -19,7 +19,7 @@ from models import IMPAIRMENT_DICE, Impairment, ImpairmentCategory
 from services.haven import Haven
 from utils.urls import docs_url
 
-HELP_URL = docs_url("command-reference/miscellaneous#probability-calculation")
+HELP_URL = docs_url("command-reference/miscellaneous#probability")
 DISPLAY_MIN = 0.00005  # Anything smaller displays as 0.00%
 MAX_POOL = 100
 MAX_REROLL = 3

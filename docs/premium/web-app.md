@@ -23,7 +23,7 @@ The following features are *not* currently available through the web:
 
 ## Gameplay
 
-The sheet handles many common gameplay actions, as the [gameplay shortcuts](../guides/gameplay-shortcuts.md) do:
+The sheet handles many common gameplay actions, as the [gameplay shortcuts](../command-reference/gameplay-shortcuts.md) do:
 
 * **Rouse Checks,** with rerolls and Oblivion Stains
 * **Mending** Superficial or Aggravated damage

@@ -5,7 +5,7 @@
 > [!NOTE]
 > **Adding Disciplines**
 >
-> ```
+> ```example
 > /disciplines add disciplines:<DISC1=RATING>; [DISC2=RATING2]; ...
 > ```
 >
@@ -16,11 +16,9 @@
 >
 > Adding Auspex 2 and Oblivion 3 to a character:
 >
-> ```
+> ```example
 > /disciplines add disciplines:Auspex=2; Oblivion=3
 > ```
-
-![Discord screenshot showing Disciplines add](../../assets/disciplines_add.png "Example")
 
 ### Powers
 
@@ -31,11 +29,16 @@ The syntax matches [adding specialties](specialties.md):
 > [!NOTE]
 > **Adding powers**
 >
-> ```
+> ```example
 > /powers add powers:<DISC1>=<POWER1>, [POWER2], ...; [DISC2]=...
 > ```
 
-![Discord screenshot showing powers add](../../assets/powers_add.png "Example")
+> [!TIP]
+> **Example**
+>
+> ```example
+> /powers add powers:Potence=Lethal Body, Prowess; Auspex=Sense the Unseen
+> ```
 
 Removing and rolling powers work the same way, and `/traits list` shows your Disciplines and powers.
 

@@ -9,7 +9,7 @@ description: >-
 > [!NOTE]
 > **Basic roll syntax:**
 >
-> ```
+> ```example
 > /roll pool:<POOL> hunger:<HUNGER> difficulty:<DIFFICULTY>
 > ```
 
@@ -18,15 +18,9 @@ You can use plain numbers, but **Inconnu** really shines when you use _Traits_: 
 > [!TIP]
 > **Example:** Nadea is researching at the library. She's at _Hunger 2_, and the information is hard to find, so the roll is at _Difficulty 4_. She rolls _Resolve_ plus _Academics_, with a bonus die from her research specialty.
 >
+> ```example
+> /roll pool:resolve + academics + 1 hunger:Use Current (or 0 for Mortals) difficulty:4
 > ```
-> /roll pool:resolve + academics + 1 hunger:Use Current difficulty:4
-> ```
->
-> **Inconnu** reads this as:
->
-> * `pool`: Resolve + Academics + 1
-> * `hunger`: Nadea's current Hunger rating
-> * `difficulty`: 4
 
 > [!NOTE]
 > **Notice we didn't capitalize _Resolve_ or _Academics_?** **Inconnu** doesn't mind. We didn't even need the full names: any abbreviation that matches a _single_ Trait works, so `r + ac + 1` would have done just as well.

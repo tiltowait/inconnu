@@ -1,8 +1,29 @@
 """Tests for interface/characters.py helper functions."""
 
 import pytest
+from discord import SlashCommand
 
-from interface.characters import _check_number
+from interface.characters import Characters, _check_number
+from models import VChar
+
+
+@pytest.mark.parametrize(
+    "option,low,high",
+    [
+        ("health", VChar.MIN_HEALTH, VChar.MAX_HEALTH),
+        ("willpower", VChar.MIN_WILLPOWER, VChar.MAX_WILLPOWER),
+    ],
+)
+def test_adjust_offers_every_rating(option: str, low: int, high: int):
+    """/character adjust offers every rating a character may have."""
+    adjust = next(
+        c
+        for c in Characters.character.subcommands
+        if isinstance(c, SlashCommand) and c.name == "adjust"
+    )
+    choices = next(o for o in adjust.options if o.name == option).choices
+    assert [c.value for c in choices] == list(range(low, high + 1))
+
 
 # Test None handling
 
@@ -86,6 +107,13 @@ def test_check_number_special_chars_raises():
 
     with pytest.raises(ValueError, match="`value` must be a number"):
         _check_number("value", "#5")
+
+
+def test_check_number_error_message():
+    """The whole error message reads correctly."""
+    with pytest.raises(ValueError) as err:
+        _check_number("hp", "abc")
+    assert str(err.value) == "`hp` must be a number (with or without `+/-`)."
 
 
 # Test error message includes label

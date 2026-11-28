@@ -6,7 +6,7 @@ description: Roll without showing everyone your dice.
 
 `/vr`, `/roll`, and `/vm` take a `dice` option. Set it to `Hide` to keep your dice to yourself:
 
-```
+```example
 /vr syntax:dex+stealth hunger 3 dice:Hide
 ```
 
@@ -16,7 +16,7 @@ description: Roll without showing everyone your dice.
 | --- | --- | --- | --- |
 | Outcome and successes | ✓ | ✓ | ✓ |
 | Margin and Difficulty | ✓ | ✓ | ✓ |
-| Pool | ✓ | Traits only¹ | ✓ |
+| Pool | ✓ | ✓¹ | ✓ |
 | Updates (Surge, re-roll, Willpower) | ✓ | ✓ | ✓ |
 | Comment | ✓ | ✓ | ✓ |
 | Dice and Hunger | ✓ | | ✓ |

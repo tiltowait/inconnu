@@ -5,7 +5,7 @@ You can add specialties in the [character wizard](creating-a-character.md) or la
 > [!NOTE]
 > **Adding specialties**
 >
-> ```
+> ```example
 > /specialties add specialties:<TRAIT1>=<SPEC1>, [SPEC2], ...; [TRAIT2]=...
 > ```
 
@@ -14,18 +14,16 @@ You can add several specialties at once. Separate them with commas, and separate
 > [!TIP]
 > **Example:** Nadea has a Medicine specialty called _Cadavers_.
 >
-> ```
+> ```example
 > /specialties add specialties:Medicine=Cadavers
 > ```
-
-![Discord screenshot showing the specialties add command](../../assets/specialties_add.png "Example screenshot")
 
 Removing them uses the same syntax:
 
 > [!WARNING]
 > **Removing specialties**
 >
-> ```
+> ```example
 > /specialties remove specialties:<TRAIT1>=<SPEC1>, [SPEC2], ...; [TRAIT2]=...
 > ```
 
@@ -33,17 +31,19 @@ Removing them uses the same syntax:
 
 `/traits list` shows your specialties near the bottom:
 
-![Discord screenshot showing specialties in Traits list](../../assets/specialties_list.png "Example display")
+![Discord screenshot showing specialties in Traits list](../../assets/specialties_list.webp "Example display")
 
 ### Rolling
 
 To roll with a specialty, use dot syntax: a Brawl specialty called Kindred is `brawl.kindred`.
 
-![Discord screenshot showing a specialty roll](../../assets/roll_specialty.png "Example roll")
+```example
+/roll pool:strength + brawl.kindred hunger:Use Current (or 0 for Mortals) difficulty:2
+```
 
 > [!NOTE]
 > Shorthand works here, too: `brawl.kin`, `b.k`, or even `.k`, as long as it's unambiguous.
 
 The specialty adds a die to your pool and shows in parentheses after the Skill, like "Brawl (Kindred)".
 
-![Discord screenshot showing a roll with a specialty](../../assets/specialty_output.png "Example output")
+![Discord screenshot showing a roll with a specialty](../../assets/specialty_roll.webp "Example output")

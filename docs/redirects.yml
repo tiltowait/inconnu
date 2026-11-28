@@ -58,3 +58,6 @@ guides/premium/character-images: premium/character-images
 advanced/administration: advanced/storytellers
 advanced/administration/experience-management: advanced/storytellers/experience-management
 advanced/administration/character-transfers: advanced/storytellers/character-transfers
+
+# Gameplay Shortcuts moved to the command reference
+guides/gameplay-shortcuts: command-reference/gameplay-shortcuts

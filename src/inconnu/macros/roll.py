@@ -121,7 +121,7 @@ async def roll(
                 return
 
         # We show the rouse check first, because display_outcome() is blocking
-        if await __rouse(ctx, character, macro):
+        if await __rouse(ctx, character, macro, ephemeral=hide_dice):
             empty_macro = False
 
         if outcome is not None:
@@ -164,8 +164,8 @@ async def roll(
         return
 
 
-async def __rouse(ctx: AppCtx, character: VChar, macro: VCharMacro) -> bool:
-    """Perform a rouse check."""
+async def __rouse(ctx: AppCtx, character: VChar, macro: VCharMacro, *, ephemeral: bool) -> bool:
+    """Perform the macro's Rouse Checks, privately for hidden rolls."""
     if macro.rouses > 0:
         if macro.comment is not None:
             purpose = macro.comment
@@ -181,6 +181,7 @@ async def __rouse(ctx: AppCtx, character: VChar, macro: VCharMacro) -> bool:
             macro.reroll_rouses,
             oblivion=macro.staining,
             message=msg,
+            ephemeral=ephemeral,
         )
         return True
 

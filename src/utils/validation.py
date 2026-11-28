@@ -32,7 +32,7 @@ MAX_MACRO_POOL_TOKENS = 50  # Traits, numbers, and operators, for web edits
 # Letters and underscores, with at least one letter. Served to the web app, so
 # it must also be a valid JS pattern
 VALID_MACRO_NAME_PATTERN = re.compile(r"^_*[A-Za-z][A-Za-z_]*$")
-# "no" comes from /macro update; "show", from /macro create
+# "show" is No. "no" (no reminder either) is what /macro update once stored
 MACRO_STAINING = ("apply", "show", "no")
 
 

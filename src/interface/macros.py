@@ -12,7 +12,7 @@ from inconnu.options import char_option, dice_option, impairment_option
 from interface import CommandCog
 from models import ImpairmentCategory
 from utils.urls import docs_url
-from utils.validation import MAX_MACRO_ROUSES
+from utils.validation import MAX_MACRO_COMMENT_LENGTH, MAX_MACRO_NAME_LENGTH, MAX_MACRO_ROUSES
 
 if TYPE_CHECKING:
     from bot import InconnuBot
@@ -54,8 +54,15 @@ class Macros(CommandCog, name="Macros"):  # pyright: ignore[reportCallIssue, rep
     )
 
     @macro.command(name="create")
-    @option("name", description="The macro's name")
-    @option("pool", description="The dice pool")
+    @option(
+        "name",
+        description=(
+            f"The macro's name: letters and underscores, up to {MAX_MACRO_NAME_LENGTH} characters"
+        ),
+    )
+    @option(
+        "pool", description="The dice pool, as in /roll. May be 0 if the macro makes Rouse checks"
+    )
     @option(
         "hunger",
         description="Whether the roll should use the character's current Hunger",
@@ -80,7 +87,7 @@ class Macros(CommandCog, name="Macros"):  # pyright: ignore[reportCallIssue, rep
     )
     @option(
         "staining",
-        description="Whether the Rouse check can stain",
+        description="Whether the Rouse checks can give an Oblivion Stain",
         choices=[OptionChoice("Yes", "apply"), OptionChoice("No", "show")],
         default="show",
     )
@@ -90,7 +97,13 @@ class Macros(CommandCog, name="Macros"):  # pyright: ignore[reportCallIssue, rep
         choices=[OptionChoice("Yes", 1), OptionChoice("No", 0)],
         default=0,
     )
-    @option("comment", description="A comment to display with the roll", required=False)
+    @option(
+        "comment",
+        description=(
+            f"A comment to display with the roll, up to {MAX_MACRO_COMMENT_LENGTH} characters"
+        ),
+        required=False,
+    )
     @char_option()
     async def macro_create(
         self,
@@ -133,7 +146,7 @@ class Macros(CommandCog, name="Macros"):  # pyright: ignore[reportCallIssue, rep
 
     @macro.command(name="update")
     @option("macro", description="The macro's name")
-    @option("parameters", description="The update parameters (see /help macros)")
+    @option("parameters", description="The changes, as PARAMETER=VALUE pairs")
     @char_option("The character who owns the macro")
     async def macro_update(
         self,

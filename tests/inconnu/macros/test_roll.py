@@ -393,6 +393,23 @@ async def test_hidden_hunt_disallowed(
     )
 
 
+@pytest.mark.parametrize("hide_dice", [False, True])
+async def test_rouse_private_when_hidden(
+    ctx: AppCtx, character: VChar, mock_haven: MagicMock, hide_dice: bool
+):
+    """A hidden roll's Rouse Checks are private, as its other results are."""
+    hunt_macro = character.find_macro("hunt")
+    hunt_macro.pool = []
+    hunt_macro.rouses = 1
+
+    with patch("inconnu.macros.roll.rouse", new_callable=AsyncMock) as mock_rouse:
+        await roll_macro(ctx, "hunt", hide_dice=hide_dice)
+
+    mock_rouse.assert_awaited_once()
+    assert mock_rouse.await_args is not None
+    assert mock_rouse.await_args.kwargs["ephemeral"] is hide_dice
+
+
 # Macro modifiers
 
 

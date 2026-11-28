@@ -4,7 +4,7 @@ description: Commands for Rouse Checks, healing, Stains, and other common action
 
 # Gameplay Shortcuts
 
-These commands handle common actions and update your character, so you don't need `/character update`.
+These commands handle common actions and update your character, so you don't need `/character update`. [Supporters](https://www.patreon.com/tiltowait) can make most of them from the character sheet in the [web app](../premium/web-app.md#gameplay).
 
 ## Night life
 

@@ -6,7 +6,7 @@ description: Follow this guide to learn all about macros!
 
 Macros automate your rolls. With a single command, you can roll a complex pool, make a Rouse Check, earn Stains for Oblivion rolls, and even slake Hunger. A character can have as many macros as you need.
 
-Every macro command, with all its options, is in the [macro reference](../command-reference/macros.md).
+Every macro command, with all its options, is in the [macro reference](../command-reference/macros.md). [Supporters](https://www.patreon.com/tiltowait) can manage them in the [web app](../premium/web-app.md#macros), too.
 
 ## Your first macro
 

@@ -6,6 +6,8 @@ description: Commands for adding, updating, and removing Traits.
 
 New to **Inconnu**? The [Quickstart](../guides/quickstart/README.md) walks you through Traits.
 
+[Supporters](https://www.patreon.com/tiltowait) can also edit Traits, specialties, and powers in the [web app](../premium/web-app.md#editing).
+
 ## What are Traits?
 
 A Trait is anything you can roll: Attributes, Skills, Disciplines, and any custom Traits you add. Specialties and Discipline powers attach to a Trait.

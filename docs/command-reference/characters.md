@@ -69,6 +69,8 @@ Numeric keys take `+X` or `-X` to adjust the current value, or `X` to set it. `h
 /character adjust
 ```
 
+[Supporters](https://www.patreon.com/tiltowait) can also edit the whole sheet at once in the [web app](../premium/web-app.md#editing).
+
 ```command
 /character delete
 ```

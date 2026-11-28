@@ -6,6 +6,8 @@ description: Commands for creating, rolling, and managing macros.
 
 New to macros? Start with the [macros guide](../guides/macros.md).
 
+[Supporters](https://www.patreon.com/tiltowait) can also create, edit, and delete macros in the [web app](../premium/web-app.md#macros).
+
 ```command
 /macro create
 ```

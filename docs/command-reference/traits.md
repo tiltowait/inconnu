@@ -17,6 +17,8 @@ These commands separate Traits with semicolons (`;`) and specialties with commas
 > [!WARNING]
 > **Universal Traits:** Every character has `willpower` and `humanity`, and vampires also have `hunger`, `surge`, `potency`, and `bane` (Bane Severity). You can roll them, and they update with your character's trackers, but you can't create or delete Traits with those names.
 
+## Managing Traits
+
 ```command
 /traits add
 ```

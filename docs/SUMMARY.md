@@ -16,7 +16,6 @@
   * [Quality of life](guides/quickstart/quality-of-life.md)
   * [That's a wrap!](guides/quickstart/thats-a-wrap.md)
 * [Macros](guides/macros.md)
-* [Gameplay Shortcuts](guides/gameplay-shortcuts.md)
 
 ## Premium
 
@@ -29,6 +28,7 @@
 * [Rolls](command-reference/rolls/README.md)
   * [Impairment](command-reference/rolls/impairment.md)
   * [Hidden dice](command-reference/rolls/hidden-dice.md)
+* [Gameplay Shortcuts](command-reference/gameplay-shortcuts.md)
 * [Characters](command-reference/characters.md)
 * [Miscellaneous](command-reference/miscellaneous.md)
 * [Traits](command-reference/traits.md)

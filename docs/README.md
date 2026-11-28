@@ -30,7 +30,7 @@ Attributes, Skills, Disciplines, specialties, powers, and any [custom Traits](gu
 
 ## Shortcuts
 
-[Gameplay shortcuts](guides/gameplay-shortcuts.md) handle Rouse Checks, awakening, mending, slaking, Remorse, frenzy, and more, updating your character as they go.
+[Gameplay shortcuts](command-reference/gameplay-shortcuts.md) handle Rouse Checks, awakening, mending, slaking, Remorse, frenzy, and more, updating your character as they go.
 
 ## Premium
 

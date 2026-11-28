@@ -22,7 +22,7 @@ class Gameplay(CommandCog, name="Gameplay"):  # pyright: ignore[reportCallIssue,
 
     docs = {
         "Rolls": docs_url("command-reference/rolls"),
-        "Gameplay Shortcuts": docs_url("guides/gameplay-shortcuts"),
+        "Gameplay Shortcuts": docs_url("command-reference/gameplay-shortcuts"),
     }
 
     def __init__(self, bot: InconnuBot):

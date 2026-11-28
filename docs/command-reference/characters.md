@@ -6,6 +6,8 @@ description: Commands for creating, displaying, and updating characters.
 
 New to **Inconnu**? Start with the [Quickstart](../guides/quickstart/README.md).
 
+## Creating
+
 ```command
 /character wizard
 ```
@@ -19,6 +21,8 @@ New to **Inconnu**? Start with the [Quickstart](../guides/quickstart/README.md).
 
 > [!NOTE]
 > Export the character from [Progeny](https://progeny.odin-matthias.de/) as JSON. Files can be up to 1 MB.
+
+## Viewing and updating
 
 ```command
 /character display
@@ -71,6 +75,8 @@ Numeric keys take `+X` or `-X` to adjust the current value, or `X` to set it. To
 
 > [!CAUTION]
 > **This cannot be undone!** **Inconnu** asks you to confirm first. Deleting a character also deletes its Traits, macros, and images.
+
+## Profiles
 
 ```command
 /character profile

@@ -6,8 +6,6 @@
 > [!WARNING]
 > Please read the [Terms of Service](../terms-of-service.md) and [Privacy Policy](../privacy-policy.md) regarding images.
 
-## Uploading
-
 ```command
 /character image upload
 ```
@@ -17,15 +15,11 @@ Images may be PNG, WebP, or JPEG, up to 5 MB.
 > [!NOTE]
 > Your first image is the character's main image, shown in embeds such as [`/character display`](../command-reference/characters.md#character-display)'s.
 
-## Viewing
-
 ```command
 /character images
 ```
 
 `/character profile` shows them, too. Anyone can view anyone's images. [`/header`](../command-reference/characters.md#header) posts show a random image.
-
-## Modifying
 
 `/character images` has a **Manage** button: **Make First** and **Make Last** reorder your images, and **Delete** removes one.
 

@@ -14,6 +14,8 @@ Roleposting lets you post a message "from" your character rather than your Disco
 > [!TIP]
 > **If your premium membership lapses, you keep your old posts!** You can still edit and delete them and view your bookmarks and tags.
 
+## Posting
+
 ```command
 /post
 ```
@@ -31,6 +33,13 @@ In `mentions`, start each mention with `@` or `#`. Roles show but don't ping. To
 
 ![An example using the "mentions" option.](../assets/post_mentions.png "An example using the \"mentions\" option.")
 
+```command
+/pmnh
+```
+
+> [!NOTE]
+> **Why `/pmnh`?** It's "post, mentions, no header".
+
 ### Bookmarks and tags
 
 In the dialogue, you can give the post a **bookmark title**, which lists it in `/bookmarks`, and **tags**, separated by semicolons, for `/tags`. Players use tags to track awakening scenes, Discipline use, rolls of particular Traits, scenes with particular characters, and more.
@@ -39,12 +48,7 @@ In the dialogue, you can give the post a **bookmark title**, which lists it in `
 
 Right-click your post and choose **Apps → Post: Edit** or **Apps → Post: Delete**. On mobile, long-press the message and tap **Apps**. A long post is split across several messages, so you edit each one separately, up to 2000 characters.
 
-```command
-/pmnh
-```
-
-> [!NOTE]
-> **Why `/pmnh`?** It's "post, mentions, no header".
+## Finding posts
 
 ```command
 /bookmarks

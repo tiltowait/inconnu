@@ -10,7 +10,7 @@ from models import BlushState, VChar
 from services.haven import haven
 from utils.urls import docs_url
 
-__HELP_URL = docs_url("guides/gameplay-shortcuts#awakening")
+__HELP_URL = docs_url("command-reference/gameplay-shortcuts#awaken")
 
 
 @haven(__HELP_URL)

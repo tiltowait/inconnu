@@ -12,7 +12,7 @@ from utils import get_message
 from utils.text import pluralize
 from utils.urls import docs_url
 
-__HELP_URL = docs_url("guides/gameplay-shortcuts#remorse-checks")
+__HELP_URL = docs_url("command-reference/gameplay-shortcuts#remorse")
 REMORSE_FAIL_COLOR = 0x5E005E
 
 

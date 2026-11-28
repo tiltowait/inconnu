@@ -7,7 +7,7 @@ from models import VChar
 from services.haven import haven
 from utils.urls import docs_url
 
-__HELP_URL = docs_url("guides/gameplay-shortcuts#blush-of-life")
+__HELP_URL = docs_url("command-reference/gameplay-shortcuts#bol")
 
 
 def _can_blush(character: VChar):

@@ -25,10 +25,7 @@ if TYPE_CHECKING:
 class ReferenceCommands(CommandCog, name="Reference"):  # pyright: ignore[reportCallIssue, reportGeneralTypeIssues]
     """Look up rules, roll probabilities, and statistics."""
 
-    docs = {
-        "Miscellaneous": docs_url("command-reference/miscellaneous"),
-        "Gameplay Shortcuts": docs_url("guides/gameplay-shortcuts"),
-    }
+    docs = {"Documentation": docs_url("command-reference/miscellaneous#reference")}
 
     def __init__(self, bot: InconnuBot):
         super().__init__()

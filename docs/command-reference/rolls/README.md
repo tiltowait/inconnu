@@ -26,7 +26,7 @@ New to rolling? Start with [Just the basics](../../guides/quickstart/just-the-ba
 
 Hunger can be a number, `hunger` (your current Hunger; any abbreviation works, even `h`), or simple math like `hunger + 1`. Difficulty must be a number. Traits go only in the pool.
 
-### Trait shorthand
+## Trait shorthand
 
 You only need to type enough of a Trait's name to identify it. **Inconnu** finds every Trait starting with what you typed; if only one matches, that's the Trait.
 

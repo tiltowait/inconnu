@@ -4,7 +4,8 @@
 
 | Permission | Needed for |
 | --- | --- |
-| **Send Messages** | Posting to the [character updates channel](server-settings.md#character-updates-channel) |
+| **Send Messages** | Posting to the [character updates](server-settings.md#character-updates-channel), [Rolepost changelog](server-settings.md#rolepost-changelog-channel), and [Rolepost deletion](server-settings.md#rolepost-deletion-channel) channels |
+| **Embed Links** | The same channels, since **Inconnu's** posts there are embeds |
 | **Manage Webhooks** | [Roleposting](../premium/roleposting.md) |
 
 Members also need the _Use Application Commands_ permission, since all of **Inconnu's** commands are slash commands.

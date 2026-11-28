@@ -400,8 +400,8 @@ async def test_server_settings_refused_in_dms():
     """DMs have no server settings, so the menu isn't shown."""
     ctx = settings_ctx(None)
     with (
-        patch.object(menu_module.ui.embeds, "error", new_callable=AsyncMock) as error,
-        patch.object(VGuild, "get_or_fetch", new_callable=AsyncMock) as fetch,
+        patch.object(menu_module.ui.embeds, "error", autospec=True) as error,
+        patch.object(VGuild, "get_or_fetch", autospec=True) as fetch,
     ):
         await menu_module.show(ctx, "guild")
 
@@ -415,9 +415,9 @@ async def test_server_settings_in_a_guild():
     ctx = settings_ctx(MagicMock(spec=discord.Guild))
     vguild = VGuild(guild=1, name="Guild")
     with (
-        patch.object(VGuild, "get_or_fetch", new_callable=AsyncMock, return_value=vguild),
-        patch.object(menu_module, "is_admin", return_value=False),
-        patch.object(menu_module, "SettingsMenu") as menu,
+        patch.object(VGuild, "get_or_fetch", autospec=True, return_value=vguild),
+        patch.object(menu_module, "is_admin", autospec=True, return_value=False),
+        patch.object(menu_module, "SettingsMenu", autospec=True) as menu,
     ):
         await menu_module.show(ctx, "guild")
 

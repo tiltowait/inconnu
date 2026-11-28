@@ -16,6 +16,7 @@ from discord import (
 from discord.ui import Button, Select, TextDisplay
 from loguru import logger
 
+import ui
 from constants import PATREON, PATREON_PRICE, Theme
 from ctx import AppCtx
 from inconnu.character.display.trackmoji import (
@@ -33,6 +34,9 @@ from utils.permissions import is_admin
 async def show(ctx: AppCtx, scope: str):
     """Present the settings menu."""
     if scope == "guild":
+        if ctx.guild is None:
+            await ui.embeds.error(ctx, "Server settings are not available in DMs.")
+            return
         obj = await VGuild.get_or_fetch(ctx.guild)
     else:
         obj = await VUser.get_or_fetch(ctx.user.id)

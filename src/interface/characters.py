@@ -12,6 +12,7 @@ import ui
 from ctx import AppCtx
 from inconnu.options import char_option, player_option
 from interface import CommandCog
+from models import VChar
 from utils import decorators, not_on_lockdown
 from utils.permissions import is_storyteller
 from utils.text import strtobool
@@ -118,13 +119,13 @@ class Characters(CommandCog, name="Characters"):  # pyright: ignore[reportCallIs
     @option(
         "health",
         description="The new Health rating",
-        choices=inconnu.options.ratings(4, 20),
+        choices=inconnu.options.ratings(VChar.MIN_HEALTH, VChar.MAX_HEALTH),
         required=False,
     )
     @option(
         "willpower",
         description="The new Willpower rating",
-        choices=inconnu.options.ratings(3, 20),
+        choices=inconnu.options.ratings(VChar.MIN_WILLPOWER, VChar.MAX_WILLPOWER),
         required=False,
     )
     @option(

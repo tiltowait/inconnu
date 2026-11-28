@@ -38,7 +38,7 @@ Removing them uses the same syntax:
 To roll with a specialty, use dot syntax: a Brawl specialty called Kindred is `brawl.kindred`.
 
 ```example
-/roll pool:strength + brawl.kindred hunger:Current Hunger difficulty:2
+/roll pool:strength + brawl.kindred hunger:Use Current (or 0 for Mortals) difficulty:2
 ```
 
 > [!NOTE]

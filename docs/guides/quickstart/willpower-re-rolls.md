@@ -16,6 +16,6 @@ Every roll comes with four re-roll buttons:
 > [!WARNING]
 > **Be careful!** *Re-Roll Failures* and *Max Crits* can turn rolls messy. Check for Hunger tens before you spend Willpower.
 
-If your pool names Traits but none of them is an Attribute or Skill, the buttons are replaced by **WP Unavailable**.
+If your pool names Traits but none of them is an Attribute or Skill, the buttons are replaced by **WP Unavailable (p.158)**.
 
 After a re-roll with a character, a **Mark WP Use** button marks off the Willpower you spent, so you don't need `/character adjust`. If the server has a [character updates channel](../../advanced/server-settings.md#character-updates-channel), it's noted there, too.

@@ -32,7 +32,7 @@ description: Commands that don't fit any other category.
 /statistics
 ```
 
-`style:General` shows each of your characters' rolls made, successes, criticals, bestial failures, Willpower re-rolls, and more. `style:Traits` shows rolls and successes for each Attribute and Skill.
+`style:General` shows each of your characters' successes, criticals, messy criticals, bestial failures, Willpower re-rolls, and more. `style:Traits` shows successes for each of a character's Traits.
 
 Storytellers can leave a roll out of statistics, or put it back, by right-clicking it and choosing **Apps → Toggle Roll Statistics**.
 

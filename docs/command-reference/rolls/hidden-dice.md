@@ -16,7 +16,7 @@ description: Roll without showing everyone your dice.
 | --- | --- | --- | --- |
 | Outcome and successes | ✓ | ✓ | ✓ |
 | Margin and Difficulty | ✓ | ✓ | ✓ |
-| Pool | ✓ | Traits only¹ | ✓ |
+| Pool | ✓ | ✓¹ | ✓ |
 | Updates (Surge, re-roll, Willpower) | ✓ | ✓ | ✓ |
 | Comment | ✓ | ✓ | ✓ |
 | Dice and Hunger | ✓ | | ✓ |

@@ -19,7 +19,7 @@ You can use plain numbers, but **Inconnu** really shines when you use _Traits_: 
 > **Example:** Nadea is researching at the library. She's at _Hunger 2_, and the information is hard to find, so the roll is at _Difficulty 4_. She rolls _Resolve_ plus _Academics_, with a bonus die from her research specialty.
 >
 > ```example
-> /roll pool:resolve + academics + 1 hunger:Use Current difficulty:4
+> /roll pool:resolve + academics + 1 hunger:Use Current (or 0 for Mortals) difficulty:4
 > ```
 
 > [!NOTE]

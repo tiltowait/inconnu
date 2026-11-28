@@ -39,7 +39,7 @@ Storyteller only. Opens a dialogue with two fields:
 | Parameter       | Description                                                  |
 | --------------- | ------------------------------------------------------------ |
 | Reason          | The reason the XP is being granted. **Example:** "Weekly XP" |
-| Experience list | Characters and the XP to grant, one per line |
+| Experience List | Characters and the XP to grant, one per line |
 
 Each line of the list follows this format:
 

@@ -53,7 +53,7 @@ You can also right-click a user and choose **Apps → Stats**. Only Storytellers
 | `hunger` | Hunger |
 | `potency` | Blood Potency |
 
-Numeric keys take `+X` or `-X` to adjust the current value, or `X` to set it. To change XP, see [Experience Management](../advanced/storytellers/experience-management.md).
+Numeric keys take `+X` or `-X` to adjust the current value, or `X` to set it. `health` and `willpower` take only `X`. To change XP, see [Experience Management](../advanced/storytellers/experience-management.md).
 
 > [!TIP]
 > **Example:** _Add_ 2 Superficial Health damage, _set_ Aggravated Health damage to 1, and _add_ a Stain:
@@ -98,7 +98,7 @@ Many play-by-post servers start posts with a header showing the character's stat
 /update header
 ```
 
-Opens a dialogue to set the scene's location, evident Merits and Flaws, and temporary effects.
+Opens a dialogue to set the scene's location, Blush of Life, evident Merits and Flaws, and temporary effects.
 
 ```command
 /header
@@ -106,7 +106,7 @@ Opens a dialogue to set the scene's location, evident Merits and Flaws, and temp
 
 ### Fixing mistakes
 
-Right-click a posted header and choose **Apps → Header: Edit** to change its location, or **Apps → Header: Delete** to remove it.
+Right-click a posted header and choose **Apps → Header: Edit** to change its location or temporary effects, or **Apps → Header: Delete** to remove it.
 
 > [!NOTE]
 > **Menu not showing up?** The Android Discord app can be finicky with context menus, or you may lack permission to use them in the channel. Ask your server admin.

@@ -30,9 +30,9 @@
   * [Hidden dice](command-reference/rolls/hidden-dice.md)
 * [Gameplay Shortcuts](command-reference/gameplay-shortcuts.md)
 * [Characters](command-reference/characters.md)
-* [Miscellaneous](command-reference/miscellaneous.md)
 * [Traits](command-reference/traits.md)
 * [Macros](command-reference/macros.md)
+* [Miscellaneous](command-reference/miscellaneous.md)
 
 ## Advanced
 

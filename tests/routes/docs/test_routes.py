@@ -12,6 +12,8 @@ from server import app
 
 TEST_API_KEY = "test-api-key-12345"
 
+type MockBot = MagicMock
+
 
 @pytest.fixture(autouse=True)
 def mock_api_key() -> Iterator[None]:
@@ -81,7 +83,7 @@ async def test_auth_required(url: str):
     assert resp.status_code == 401
 
 
-async def test_get_docs_commands(_app_bot: MagicMock):
+async def test_get_docs_commands(_app_bot: MockBot):
     """The bundle includes the bot's exported commands."""
     exported = [{"name": "vr", "options": []}]
     with patch.object(commands, "export", return_value=exported) as export:

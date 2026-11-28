@@ -87,11 +87,18 @@ def example_blocks() -> list[tuple[str, str]]:
 
 
 def parses_as_example(text: str, commands: dict[str, list[str]]) -> bool:
-    """Whether inconnu-app's parseExample() reads the text: one line naming a
-    command that runs (the longest name it starts with, up to three words),
-    then only that command's option:value pairs. The app shows any other
-    example block as plain code."""
-    line = " ".join(text.split())
+    """Whether inconnu-app reads the example block as commands: one per line,
+    blank lines skipped, each read by parses_as_command(). If any line isn't
+    one, the app shows the whole block as plain code."""
+    lines = [line for line in text.splitlines() if line.strip()]
+    return bool(lines) and all(parses_as_command(line, commands) for line in lines)
+
+
+def parses_as_command(line: str, commands: dict[str, list[str]]) -> bool:
+    """Whether inconnu-app's parseExample() reads the line: a command that runs
+    (the longest name it starts with, up to three words), then only that
+    command's option:value pairs."""
+    line = " ".join(line.split())
     if not line.startswith("/"):
         return False
 
@@ -123,6 +130,9 @@ def parses_as_example(text: str, commands: dict[str, list[str]]) -> bool:
         ("/coinflip heads", False),  # No options to take
         ("/macro", False),  # A group
         ("vr syntax:3", False),  # No slash
+        ("/vr syntax:3\n\n/character wizard", True),  # One command per line
+        ("/vr syntax:3\nthen roll again", False),  # A line that isn't a command
+        ("\n", False),  # Nothing
     ],
 )
 def test_parses_as_example(exported: JsonDicts, text: str, expected: bool):

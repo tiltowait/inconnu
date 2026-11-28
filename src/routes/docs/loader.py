@@ -60,7 +60,7 @@ def _anchor_titles(markdown: str) -> list[tuple[str | None, str]]:
 def heading_anchors(markdown: str) -> set[str]:
     """The anchors for a page's headings, using GitHub's rules: lowercase, drop
     punctuation and emoji, spaces become hyphens, and repeats get -1, -2, ...
-    A ```command block's card is an h2 anchored like a "## /command" heading."""
+    A ```command block's card is anchored like a "/command" heading."""
     anchors = set()
     counts: dict[str, int] = {}
     for _, title in _anchor_titles(markdown):

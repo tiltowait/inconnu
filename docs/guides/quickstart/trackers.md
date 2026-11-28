@@ -6,9 +6,13 @@ description: >-
 
 # Trackers
 
-As you saw when you [created your character](creating-a-character.md), each character has trackers: Health, Willpower, and Humanity, plus Hunger and Blood Potency for vampires. **Inconnu** also tracks _lifetime_ and _unspent_ XP. You change these with `/character adjust`.
+As you saw when you [created your character](creating-a-character.md), each character has trackers: Health, Willpower, and Humanity, plus Hunger and Blood Potency for vampires. You change these with `/character adjust`. ([Experience is managed through a different set of commands.](../../advanced/storytellers/experience-management.md))
 
 Its optional parameters cover nearly every aspect of your character.
+
+```command
+/character adjust
+```
 
 > [!TIP]
 > **Example:** Nadea takes two Superficial Health damage, one Aggravated Health damage, and one Superficial Willpower damage.

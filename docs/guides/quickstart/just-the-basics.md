@@ -8,12 +8,9 @@ description: >-
 
 Don't care about managing characters? Trait pools don't interest you? You can still roll with plain numbers:
 
-> [!NOTE]
-> **Basic Roll Syntax**
->
-> ```example
-> /roll pool:<POOL> hunger:<HUNGER> difficulty:<DIFFICULTY>
-> ```
+```command
+/roll
+```
 
 But if you stop here, you're missing out on the dozens of features **Inconnu** offers. Read on for more info.
 

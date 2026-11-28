@@ -178,6 +178,11 @@ def load(directory: Path, commands: list[CommandDict] | None = None) -> DocsBund
 
 
 def assets(directory: Path) -> dict[str, Path]:
-    """The docs' asset files, by name."""
+    """The docs' asset files, by name. Dotfiles (like Finder's .DS_Store) are
+    skipped."""
     asset_dir = directory / "assets"
-    return {path.name: path for path in asset_dir.iterdir() if path.is_file()}
+    return {
+        path.name: path
+        for path in asset_dir.iterdir()
+        if path.is_file() and not path.name.startswith(".")
+    }

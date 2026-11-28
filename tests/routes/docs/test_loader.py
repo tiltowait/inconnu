@@ -205,6 +205,13 @@ def test_assets(tmp_path: Path):
     assert loader.assets(tmp_path) == {"image.png": tmp_path / "assets" / "image.png"}
 
 
+def test_assets_skip_dotfiles(tmp_path: Path):
+    """Dotfiles, like Finder's .DS_Store, aren't assets."""
+    write_docs(tmp_path, {"README.md": "# Home\n"})
+    (tmp_path / "assets" / ".DS_Store").write_bytes(b"")
+    assert loader.assets(tmp_path) == {"image.png": tmp_path / "assets" / "image.png"}
+
+
 def redirect_pages() -> list[DocPage]:
     """Pages for redirect tests: a macro reference with a heading per command."""
     return [

@@ -18,7 +18,7 @@ The simplest macro is a saved roll:
 
 * `name`: What you'll type to roll it. It must be unique to the character.
 * `pool`: Any [valid roll pool](quickstart/rolling-with-traits.md). Traits are better than raw numbers, since they stay current when your character changes.
-* `hunger`: Whether to use your character's current Hunger. Usually `Yes`.
+* `hunger`: Whether to use your character's Hunger when rolling the macro. Usually `Yes`.
 * `difficulty`: The roll's Difficulty.
 
 > [!TIP]

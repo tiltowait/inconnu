@@ -127,3 +127,15 @@ async def test_rename_must_be_free(
     names = [macro.name for macro in character.macros]
     assert names == (["other", name] if allowed else ["other", "test"])
     assert mock_error.await_count == (0 if allowed else 1)
+
+
+@pytest.mark.parametrize("value,stored", [("yes", "apply"), ("no", "show"), ("No", "show")])
+async def test_staining_matches_create(
+    ctx: AppCtx, character: VChar, mock_error: AsyncMock, value: str, stored: str
+):
+    """staining stores what /macro create's Yes and No do."""
+    with patch.object(VChar, "save_changes", new_callable=AsyncMock):
+        await update(ctx, character, "test", f"staining={value}")
+
+    mock_error.assert_not_awaited()
+    assert character.find_macro("test").staining == stored

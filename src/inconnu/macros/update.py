@@ -134,7 +134,8 @@ def __validate_parameters(character: VChar, parameters: dict[str, str]) -> Macro
             if value.lower() == "yes":
                 macro_update["staining"] = "apply"
             elif value.lower() == "no":
-                macro_update["staining"] = "no"
+                # As /macro create's No: show the Oblivion reminder, apply nothing
+                macro_update["staining"] = "show"
             else:
                 raise ValueError("`stains` must be `YES` or `NO`.")
 

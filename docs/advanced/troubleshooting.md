@@ -1,9 +1,11 @@
 # Troubleshooting
 
-**Inconnu** needs these permissions:
+## Necessary permissions
 
-* **Send Messages**
-* **Manage Webhooks:** For [Roleposting](../premium/roleposting.md)
+| Permission | Needed for |
+| --- | --- |
+| **Send Messages** | Posting to the [character updates channel](server-settings.md#character-updates-channel) |
+| **Manage Webhooks** | [Roleposting](../premium/roleposting.md) |
 
 Members also need the _Use Application Commands_ permission, since all of **Inconnu's** commands are slash commands.
 
@@ -15,7 +17,7 @@ If **Inconnu** isn't showing emoji, check that they're turned on in both [your s
 
 In Discord's settings, under _Appearance → Messages_, turn on _Show embeds and link previews_. If replies are still blank, antivirus software may be blocking them; some versions of McAfee do.
 
-## You aren't able to upload images
+## You can't upload images
 
 Make sure you've done the following:
 

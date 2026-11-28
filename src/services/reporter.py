@@ -118,7 +118,7 @@ class ErrorReporter:
     async def _report_not_premium(self, ctx: AppInvocation):
         """Tell the user only patrons can use this command, with a
         troubleshooting link for existing patrons."""
-        troubleshoot_url = docs_url("advanced/troubleshooting#you-arent-able-to-upload-images")
+        troubleshoot_url = docs_url("advanced/troubleshooting#you-cant-upload-images")
 
         if ctx.command is not None:
             cmd_mention = self.bot.cmd_mention(ctx.command.qualified_name)

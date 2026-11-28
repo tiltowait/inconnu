@@ -42,6 +42,11 @@ async def statistics(
     """
     try:
         date = datetime.strptime(date_rep, "%Y%m%d") if date_rep is not None else None
+    except ValueError:
+        await ui.embeds.error(ctx, f"`{date_rep}` is not a valid date.")
+        return
+
+    try:
         owner = await player_lookup(ctx, player, False)
 
         # As Inconnu was originally made for Cape Town by Night, we will use
@@ -61,8 +66,6 @@ async def statistics(
         else:
             await __traits_statistics(ctx, character, date, hidden, player=owner)
 
-    except ValueError:
-        await ui.embeds.error(ctx, f"`{date_rep}` is not a valid date.")
     except LookupError as err:
         await ui.embeds.error(ctx, err, help=__HELP_URL)
 

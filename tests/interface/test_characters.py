@@ -109,6 +109,13 @@ def test_check_number_special_chars_raises():
         _check_number("value", "#5")
 
 
+def test_check_number_error_message():
+    """The whole error message reads correctly."""
+    with pytest.raises(ValueError) as err:
+        _check_number("hp", "abc")
+    assert str(err.value) == "`hp` must be a number (with or without `+/-`)."
+
+
 # Test error message includes label
 
 

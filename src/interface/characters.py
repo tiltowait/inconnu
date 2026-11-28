@@ -318,7 +318,7 @@ def _check_number(label, value):
         int(value)  # The user might have given a +/-, so we can't use .isdigit()
         return True
     except ValueError:
-        raise ValueError(f"`{label}` must be a number (with or without `+/-`.") from ValueError
+        raise ValueError(f"`{label}` must be a number (with or without `+/-`).") from ValueError
 
 
 def setup(bot: InconnuBot):

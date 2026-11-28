@@ -117,7 +117,7 @@ class Help(commands.Cog):
         autocomplete=_section_options,
         default=OVERVIEW,
     )
-    @option("hidden", description="Make the help only visible to you (default true).", default=True)
+    @option("hidden", description="Make the help only visible to you (default true)", default=True)
     async def help_command(self, ctx: AppCtx, section: str, hidden: bool):
         """See the bot's commands and how to use them."""
         section = self.resolve_section(section)

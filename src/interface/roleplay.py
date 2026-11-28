@@ -131,7 +131,7 @@ class RoleplayCog(CommandCog, name="Roleposting"):  # pyright: ignore[reportCall
         temporary: str,
         display_header: bool,
     ):
-        """Shortcut for /post with mandatory mentions and no header."""
+        """Shortcut for /post with mandatory mentions and no header by default."""
         await inconnu.roleplay.post(
             ctx,
             character,
@@ -148,9 +148,11 @@ class RoleplayCog(CommandCog, name="Roleposting"):  # pyright: ignore[reportCall
     @slash_command(contexts={discord.InteractionContextType.guild})
     @option("user", description="The user who wrote the post")
     @option("content", description="What to search for", required=False)
-    @option("character", description="The character name. Invalid names ignored.", required=False)
+    @option(
+        "character", description="The character's name (invalid names are ignored)", required=False
+    )
     @option("mentioning", description="A user mentioned in the post", required=False)
-    @option("after", description="Only show posts after a date (YYYY-MM-DD)", required=False)
+    @option("after", description="Only show posts on or after a date (YYYY-MM-DD)", required=False)
     @option("before", description="Only show posts before a date (YYYY-MM-DD)", required=False)
     @option(
         "hidden",

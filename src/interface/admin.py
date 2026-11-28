@@ -43,8 +43,8 @@ class AdminCog(commands.Cog):
     @option("description", description="The message's main content")
     @option("field1_name", description="The name of the first field", required=False)
     @option("field1_value", description="The first field's contents", required=False)
-    @option("field2_name", description="The name of the first field", required=False)
-    @option("field2_value", description="The first field's contents", required=False)
+    @option("field2_name", description="The name of the second field", required=False)
+    @option("field2_value", description="The second field's contents", required=False)
     async def announce(
         self,
         ctx: AppCtx,

@@ -22,7 +22,7 @@ class SettingsCommands(CommandCog, name="Settings"):  # pyright: ignore[reportCa
     @slash_command()
     @option(
         "scope",
-        description="Show/edit settings for yourself or the server.",
+        description="Show/edit settings for yourself or the server",
         choices=[
             OptionChoice("Yourself", "self"),
             OptionChoice("Server", "guild"),

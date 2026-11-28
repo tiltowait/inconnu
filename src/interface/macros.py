@@ -146,7 +146,7 @@ class Macros(CommandCog, name="Macros"):  # pyright: ignore[reportCallIssue, rep
 
     @macro.command(name="update")
     @option("macro", description="The macro's name")
-    @option("parameters", description="The update parameters (see /help macros)")
+    @option("parameters", description="The changes, as PARAMETER=VALUE pairs")
     @char_option("The character who owns the macro")
     async def macro_update(
         self,

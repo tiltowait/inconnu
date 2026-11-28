@@ -147,3 +147,30 @@ async def test_invalid_hunt_error(ctx: AppCtx, character: VChar, mock_error: Asy
 
     mock_error.assert_awaited_once()
     assert "`hunt` requires yes/no or true/false." in str(mock_error.call_args.args[1])
+
+
+@pytest.mark.parametrize(
+    "parameter,message",
+    [
+        ("staining=maybe", "`staining` must be `YES` or `NO`."),
+        ("difficulty=-1", "`difficulty` must be a number, 0 or more."),
+    ],
+)
+async def test_invalid_value_errors(
+    ctx: AppCtx, character: VChar, mock_error: AsyncMock, parameter: str, message: str
+):
+    """Invalid values are reported under the documented key, with the real
+    limits."""
+    await update(ctx, character, "test", parameter)
+
+    mock_error.assert_awaited_once()
+    assert message in str(mock_error.call_args.args[1])
+
+
+async def test_difficulty_zero_allowed(ctx: AppCtx, character: VChar, mock_error: AsyncMock):
+    """A difficulty of 0 is allowed."""
+    with patch.object(VChar, "save_changes", new_callable=AsyncMock):
+        await update(ctx, character, "test", "difficulty=0")
+
+    mock_error.assert_not_awaited()
+    assert character.find_macro("test").difficulty == 0

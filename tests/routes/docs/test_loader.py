@@ -9,7 +9,8 @@ import pytest
 from routes.docs import loader
 from routes.docs.models import DocPage
 
-LINK = re.compile(r"\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
+# A link's target, with an optional title that may hold escaped quotes
+LINK = re.compile(r'\]\(([^)\s]+)(?:\s+"(?:[^"\\]|\\.)*")?\)')
 
 SUMMARY = """# Table of contents
 
@@ -285,6 +286,47 @@ def test_real_docs_links():
     one, or an asset."""
     bundle = loader.load(loader.DOCS_DIR)
     assert broken_links(bundle.pages, loader.DOCS_DIR) == []
+
+
+def linked_assets(pages: list[DocPage]) -> set[str]:
+    """The names of the assets the pages link to, outside of code blocks."""
+    linked = set()
+    for page in pages:
+        in_code = False
+        for line in page.markdown.splitlines():
+            if line.startswith("```"):
+                in_code = not in_code
+            if in_code:
+                continue
+            for link in LINK.findall(line):
+                target = link.partition("#")[0]
+                file = posixpath.normpath(posixpath.join(posixpath.dirname(page.file), target))
+                if file.startswith("assets/"):
+                    linked.add(posixpath.basename(file))
+    return linked
+
+
+def test_real_docs_assets_used():
+    """Every asset is used by some page, so stale images don't pile up."""
+    bundle = loader.load(loader.DOCS_DIR)
+    unused = set(loader.assets(loader.DOCS_DIR)) - linked_assets(bundle.pages)
+    assert not unused
+
+
+def test_linked_assets(tmp_path: Path):
+    """Asset links count relative to the linking page, even with escaped quotes
+    in their titles; links in code blocks and to pages don't."""
+    write_docs(
+        tmp_path,
+        {
+            "README.md": "# Home\n\n![a](assets/image.png)\n",
+            "guides/page.md": (
+                '# Page\n\n![b](../assets/other.webp "A \\"quoted\\" title") [home](../README.md)\n'
+                "```\n![skipped](../assets/code.png)\n```\n"
+            ),
+        },
+    )
+    assert linked_assets(loader.load(tmp_path).pages) == {"image.png", "other.webp"}
 
 
 def test_broken_links(tmp_path: Path):

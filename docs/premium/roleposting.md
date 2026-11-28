@@ -24,14 +24,14 @@ Opens a dialogue where you write your post: up to **8000 characters** across two
 
 Post in text channels, their threads, and forum posts.
 
-![/post uses Discord's modal dialogue.](../assets/post_example.png "/post uses Discord's modal dialogue.")
+![/post uses Discord's modal dialogue.](../assets/post_example.webp "/post uses Discord's modal dialogue.")
 
 > [!TIP]
 > Write your post in an external editor or the main Discord text box, so you can look at other posts without losing your progress.
 
 In `mentions`, start each mention with `@` or `#`. Roles show but don't ping. To change the "this post only" options permanently, [update the header](../command-reference/characters.md#update-header).
 
-![An example using the "mentions" option.](../assets/post_mentions.png "An example using the \"mentions\" option.")
+![An example using the "mentions" option.](../assets/post_mentions.webp "An example using the \"mentions\" option.")
 
 ```command
 /pmnh
@@ -56,7 +56,7 @@ Right-click your post and choose **Apps → Post: Edit** or **Apps → Post: Del
 
 Bookmarks are listed newest first. Click a bookmark's title to jump to the post.
 
-![Your bookmarks are sorted by most recent first.](../assets/bookmarks.png "Your bookmarks are sorted by most recent first.")
+![Your bookmarks are sorted by most recent first.](../assets/bookmarks.webp "Your bookmarks are sorted by most recent first.")
 
 > [!TIP]
 > Only you can see your bookmarks, so call them whatever you like.
@@ -67,7 +67,7 @@ Bookmarks are listed newest first. Click a bookmark's title to jump to the post.
 
 Tags are listed most-used first, with how many times you've used each. Select tags to see the posts that have all of them, and click the character name to jump to a post.
 
-![You can select multiple tags at once.](../assets/tags_demo.png "You can select multiple tags at once.")
+![You can select multiple tags at once.](../assets/tags_demo.webp "You can select multiple tags at once.")
 
 > [!TIP]
 > Only you can see your tags, so call them whatever you like.
@@ -83,7 +83,7 @@ Discord's search has trouble with Roleposts. In particular, `from:` doesn't work
 
 Click a result's character name or snippet to jump to the post.
 
-![An example of the "summary" mode.](../assets/search_demo.png "An example of the \"summary\" mode.")
+![An example of the "summary" mode.](../assets/search_demo.webp "An example of the \"summary\" mode.")
 
 > [!NOTE]
 > `character` matches the character's name when the post was made. `mentioning` only finds users the author put in `mentions`.
@@ -103,7 +103,7 @@ Admins should:
 
 When someone edits a post, **Inconnu** posts a notice in the changelog channel. It links to the post, shows what was added and removed, and links to the post's full history on the **Inconnu** website.
 
-![Additions are shown in green. Removals are shown in red.](../assets/rp_changelog.png "The website lets you view all revisions of a given Rolepost.")
+![Additions are shown in green. Removals are shown in red.](../assets/rp_changelog.webp "The website lets you view all revisions of a given Rolepost.")
 
 ### Deletion channel
 

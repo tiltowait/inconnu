@@ -31,7 +31,7 @@ Removing them uses the same syntax:
 
 `/traits list` shows your specialties near the bottom:
 
-![Discord screenshot showing specialties in Traits list](../../assets/specialties_list.png "Example display")
+![Discord screenshot showing specialties in Traits list](../../assets/specialties_list.webp "Example display")
 
 ### Rolling
 
@@ -46,4 +46,4 @@ To roll with a specialty, use dot syntax: a Brawl specialty called Kindred is `b
 
 The specialty adds a die to your pool and shows in parentheses after the Skill, like "Brawl (Kindred)".
 
-![Discord screenshot showing a roll with a specialty](../../assets/specialty_output.png "Example output")
+![Discord screenshot showing a roll with a specialty](../../assets/specialty_roll.webp "Example output")

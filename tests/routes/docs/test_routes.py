@@ -59,12 +59,12 @@ async def test_get_docs_stale_etag():
 
 async def test_get_asset():
     """Serves a docs asset with caching headers."""
-    resp = await get("/docs/assets/bookmarks.png")
+    resp = await get("/docs/assets/bookmarks.webp")
 
     assert resp.status_code == 200
-    assert resp.headers["content-type"] == "image/png"
+    assert resp.headers["content-type"] == "image/webp"
     assert resp.headers["Cache-Control"] == "public, max-age=86400"
-    assert resp.content == (loader.DOCS_DIR / "assets" / "bookmarks.png").read_bytes()
+    assert resp.content == (loader.DOCS_DIR / "assets" / "bookmarks.webp").read_bytes()
 
 
 @pytest.mark.parametrize("name", ["missing.png", "..%2FSUMMARY.md", "..%2F..%2Fpyproject.toml"])
@@ -74,7 +74,7 @@ async def test_get_asset_not_found(name: str):
     assert resp.status_code == 404
 
 
-@pytest.mark.parametrize("url", ["/docs", "/docs/assets/bookmarks.png"])
+@pytest.mark.parametrize("url", ["/docs", "/docs/assets/bookmarks.webp"])
 async def test_auth_required(url: str):
     """Returns 401 when no auth header is provided."""
     resp = await get(url, auth=False)

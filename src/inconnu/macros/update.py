@@ -144,7 +144,7 @@ def __validate_parameters(character: VChar, parameters: dict[str, str]) -> Macro
                 value = bool(strtobool(value))
                 macro_update["hunt"] = value
             except ValueError:
-                raise ValueError("`hunt` requires yes/now or true/false.") from ValueError
+                raise ValueError("`hunt` requires yes/no or true/false.") from ValueError
 
         else:
             raise ValueError(f"Unknown key `{key}`.")

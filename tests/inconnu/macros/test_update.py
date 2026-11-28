@@ -139,3 +139,11 @@ async def test_staining_matches_create(
 
     mock_error.assert_not_awaited()
     assert character.find_macro("test").staining == stored
+
+
+async def test_invalid_hunt_error(ctx: AppCtx, character: VChar, mock_error: AsyncMock):
+    """An invalid hunt value names the accepted ones."""
+    await update(ctx, character, "test", "hunt=maybe")
+
+    mock_error.assert_awaited_once()
+    assert "`hunt` requires yes/no or true/false." in str(mock_error.call_args.args[1])

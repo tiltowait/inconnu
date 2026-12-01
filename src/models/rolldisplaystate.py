@@ -82,6 +82,7 @@ class RollDisplayState(Document):
     use_emoji: bool = True
     theme: Theme = Theme.STANDARD
     auto_impairment: bool = False
+    icon: str | None = None  # The embed author's icon URL; "" for none
     guild: int | None = None
     owner: int
     roller: int  # Differs from the owner when a Storyteller rolls for a player

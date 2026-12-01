@@ -2154,6 +2154,21 @@ async def test_restored_hidden_timeout(ctx: AppCtx, owner: discord.Member):
     assert all(disabled for _, _, disabled, _ in screen.private.buttons)
 
 
+async def test_restored_spc_keeps_guild_icon(ctx: AppCtx, owner: discord.Member):
+    """A rebuilt SPC roll keeps the guild icon, though the guild may not be
+    cached yet, leaving only Discord's partial guild, without an icon."""
+    char = make_char("vampire")
+    char.user = VChar.SPC_OWNER
+    screen = await show(make_display(ctx, owner, make_roll([6, 2], [], 2), character=char))
+    await restart(screen)
+    cast(MagicMock, ctx.guild).icon = None
+
+    await reroll(screen)
+
+    assert screen.embed is not None and screen.embed.author is not None
+    assert screen.embed.author.icon_url == GUILD_ICON
+
+
 async def test_restored_press_by_non_owner(
     ctx: AppCtx, owner: discord.Member, intruder: discord.Member
 ):

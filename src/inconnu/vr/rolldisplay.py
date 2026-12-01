@@ -114,6 +114,7 @@ class RollDisplay(EphemeralSafeView):
             outcome=outcome,
         )
         view.ctx = ctx
+        view.state.icon = view._current_icon()
         return view
 
     @property
@@ -660,7 +661,14 @@ class RollDisplay(EphemeralSafeView):
         return category if detected != chosen else None
 
     @property
-    def icon(self) -> str | discord.Asset:
+    def icon(self) -> str:
+        """The embed author's icon, as it was when the roll was shown. A rebuilt
+        roll may only have a partial guild, without its icon."""
+        if self.state.icon is None:
+            return self._current_icon()
+        return self.state.icon
+
+    def _current_icon(self) -> str:
         """
         The embed author's icon. Normally, this is the roller's avatar.
 
@@ -674,8 +682,8 @@ class RollDisplay(EphemeralSafeView):
         author-icon size.
         """
         if self.character is not None and not self.character.is_pc and self.guild is not None:
-            return self.guild.icon or ""
-        return get_avatar(self.owner)
+            return str(self.guild.icon or "")
+        return str(get_avatar(self.owner))
 
     @property
     def thumbnail_url(self) -> str:

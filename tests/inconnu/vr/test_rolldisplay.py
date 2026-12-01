@@ -2216,6 +2216,36 @@ async def test_simultaneous_restored_presses(
     assert screen.buttons == [("Mark WP Use", PRIMARY, False, None)]
 
 
+async def test_simultaneous_presses_rebuild_failure(ctx: AppCtx, owner: discord.Member):
+    """If rebuilding fails, presses waiting on it fail too, without disabling
+    the roll, and a later press rebuilds it."""
+    character = make_char("vampire")
+    screen = await show(make_display(ctx, owner, make_roll([6, 2], [], 2), character=character))
+    await restart(screen)
+    buttons = screen.buttons
+    _, first = press_interaction(screen, "Re-Roll Failures")
+    _, second = press_interaction(screen, "Max Crits")
+
+    async def failed_load(_: ObjectId) -> RollDisplayState | None:
+        """Time out over the network, letting the other press arrive."""
+        await asyncio.sleep(0)
+        raise PyMongoError("timed out")
+
+    with (
+        patch.object(RollDisplayState, "get", side_effect=failed_load),
+        pytest.raises(PyMongoError),
+    ):
+        await press_restored(screen, first, second)
+
+    assert screen.buttons == buttons
+    second.response.edit_message.assert_not_awaited()
+    assert not restore._rebuilding
+
+    screen.restarted = True
+    await reroll(screen)
+    assert screen.buttons == [("Mark WP Use", PRIMARY, False, None)]
+
+
 async def test_restored_failed_hunt(ctx: AppCtx, owner: discord.Member):
     """A failed hunt rebuilt after a restart still shows the Slake menu when
     rerolled into success."""

@@ -76,11 +76,16 @@ async def restore_press(interaction: AppInteraction):
                 # Held until the press's response registers the view
                 await _press(view, interaction)
             return
-        except BaseException:
+        except Exception as err:
             if not future.done():
-                future.set_result(None)
+                # Waiting presses fail too, rather than disabling a roll that
+                # may only have hit a passing error. The next press retries.
+                future.set_exception(err)
+                future.exception()  # Retrieved, in case no press is waiting
             raise
         finally:
+            if not future.done():
+                future.cancel()
             del _rebuilding[oid]
 
     if view is None:

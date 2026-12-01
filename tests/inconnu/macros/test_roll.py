@@ -2,6 +2,7 @@
 
 import importlib
 from collections.abc import Iterator
+from functools import partial
 from typing import cast
 from unittest.mock import ANY, AsyncMock, MagicMock, patch
 
@@ -10,7 +11,7 @@ import pytest
 
 from bot import InconnuBot
 from ctx import AppCtx
-from inconnu.macros.roll import _SlakeView, reroll_listener
+from inconnu.macros.roll import _SlakeView, remove_hunt_listener, reroll_listener, restore_hunt
 from inconnu.macros.roll import roll as roll_macro
 from inconnu.roll import Roll
 from models import BlushState, HiddenDicePerms, VChar
@@ -337,6 +338,32 @@ async def test_bol_macro_blushes(ctx: AppCtx, character: VChar, mock_char_save: 
     assert character.header.blush == BlushState.ON
     assert character.log.times_blushed == 1
     mock_char_save.assert_awaited_once()
+
+
+@pytest.mark.parametrize("die", [6, 2])
+@pytest.mark.usefixtures("mock_haven")
+async def test_hunt_marked_for_restarts(ctx: AppCtx, mock_display_outcome: AsyncMock, die: int):
+    """The roll display knows it's a hunt, so a restart can restore its listener."""
+    await hunt(ctx, die, False)
+
+    assert mock_display_outcome.await_args is not None
+    assert mock_display_outcome.await_args.kwargs["hunt"] is True
+
+
+@pytest.mark.parametrize(
+    "dice,rerolled,listening",
+    [([2], False, True), ([6], False, False), ([2], True, False)],
+)
+def test_restore_hunt(outcome: Roll, dice: list[int], rerolled: bool, listening: bool):
+    """After a restart, only a failed hunt that wasn't rerolled listens again."""
+    outcome.normal.dice = dice
+
+    listener, timeout = restore_hunt(outcome, rerolled, True)
+
+    assert (outcome.id in HUNT_LISTENERS) is listening
+    assert HUNT_LISTENERS.get(outcome.id) is None
+    assert cast(partial, listener).keywords == {"ephemeral": True}
+    assert timeout is remove_hunt_listener
 
 
 @pytest.mark.usefixtures("mock_haven")

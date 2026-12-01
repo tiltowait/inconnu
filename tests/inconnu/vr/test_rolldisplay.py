@@ -1,14 +1,22 @@
 """Tests for inconnu/vr/rolldisplay.py embed, button generation, and button presses."""
 
+import asyncio
+import importlib
 from collections.abc import Awaitable, Callable, Iterator
 from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
+from functools import partial
 from typing import Any, cast
 from unittest.mock import ANY, AsyncMock, MagicMock, patch
 
 import discord
 import pytest
 from beanie import PydanticObjectId
+from bson import ObjectId
+from discord.components import _component_factory
+from discord.types.components import Component as ComponentPayload
 from discord.ui import Button
+from pymongo.errors import PyMongoError
 
 import inconnu
 import inconnu.vr.rolldisplay
@@ -16,8 +24,10 @@ import services
 from constants import Theme
 from ctx import AppCtx
 from inconnu.character.impairment import impairment_reminder
-from inconnu.vr.rolldisplay import RollDisplay
-from models import Impairment, ImpairmentCategory, VChar
+from inconnu.vr import restore
+from inconnu.vr.rolldisplay import RerollListener, RollDisplay, TimeoutHandler
+from models import Impairment, ImpairmentCategory, RollDisplayState, VChar
+from models.rolldisplaystate import ROLL_DISPLAY_TIMEOUT
 from services.emoji import _EmojiManager
 from tests.characters import gen_char
 
@@ -25,6 +35,10 @@ AVATAR = "https://example.com/avatar.png"
 GUILD_ICON = "https://example.com/guild.png"
 MESSAGE_ID = 4
 JUMP_URL = "https://discord.com/channels/2/3/4"
+
+# inconnu.macros exports a roll() function, which shadows the module
+MACRO_ROLL = importlib.import_module("inconnu.macros.roll")
+HUNT_LISTENERS: dict = getattr(MACRO_ROLL, "__HUNT_LISTENERS")
 
 type PressHelper = Callable[["Screen"], Awaitable[None]]
 
@@ -48,9 +62,10 @@ def intruder() -> discord.Member:
 
 
 @pytest.fixture
-def ctx() -> AppCtx:
-    """A mock AppCtx in a guild with an icon."""
+def ctx(owner: discord.Member) -> AppCtx:
+    """A mock AppCtx in a guild with an icon, invoked by the roll's owner."""
     ctx = MagicMock(spec=AppCtx)
+    ctx.user = owner
     ctx.guild = MagicMock(spec=discord.Guild)
     ctx.guild.id = 2
     ctx.guild.icon = GUILD_ICON
@@ -110,6 +125,7 @@ def mock_get_message() -> Iterator[AsyncMock]:
     message.id = MESSAGE_ID
     message.jump_url = JUMP_URL
     message.channel = MagicMock(spec=discord.TextChannel)
+    message.channel.id = 3
     with patch("inconnu.vr.rolldisplay.get_message", new_callable=AsyncMock) as mock:
         mock.return_value = message
         yield mock
@@ -192,13 +208,14 @@ def make_display(
     roll: inconnu.Roll,
     comment: str | None = None,
     character: VChar | None = None,
-    listener: AsyncMock | None = None,
-    timeout: AsyncMock | None = None,
+    listener: RerollListener | None = None,
+    timeout: TimeoutHandler | None = None,
     impairment_category: ImpairmentCategory | None = None,
     hide_dice=False,
+    hunt=False,
 ) -> RollDisplay:
     """Create a RollDisplay, optionally with a listener and timeout handler."""
-    return RollDisplay(
+    return RollDisplay.new(
         ctx,
         roll,
         comment,
@@ -208,6 +225,7 @@ def make_display(
         timeout,
         impairment_category=impairment_category,
         hide_dice=hide_dice,
+        hunt=hunt,
     )
 
 
@@ -1080,11 +1098,13 @@ class Screen:
     the public one, and the roller's private copy, which has the buttons."""
 
     display: RollDisplay
+    ctx: AppCtx
     public: Message = field(default_factory=Message)
     private: Message | None = None
     update_channel: list[Message] = field(default_factory=list)
     ephemeral: list[str] = field(default_factory=list)
     command: AsyncMock | None = None  # The roll command's interaction
+    restarted: bool = False  # The bot restarted, so the next press restores the view
 
     def record_ephemeral(self, content: str, **_: Any):
         """Record an ephemeral reply to a button press."""
@@ -1125,7 +1145,7 @@ class Screen:
 
 def fake_interaction(screen: Screen, user: discord.Member | discord.User) -> AsyncMock:
     """Create an interaction whose responses update the screen."""
-    ctx = screen.display.ctx
+    ctx = screen.ctx
     inter = AsyncMock(spec=discord.Interaction)
     inter.user = user
     inter.guild = ctx.guild
@@ -1144,6 +1164,9 @@ def fake_interaction(screen: Screen, user: discord.Member | discord.User) -> Asy
         pressed.edit.side_effect = discord.NotFound(MagicMock(status=404), "Unknown Message")
     else:
         pressed.edit.side_effect = screen.public.record
+    if screen.controls.view is not None:
+        components = screen.controls.view.to_components()
+        pressed.components = [_component_factory(cast(ComponentPayload, row)) for row in components]
     inter.message = pressed
     return inter
 
@@ -1151,7 +1174,8 @@ def fake_interaction(screen: Screen, user: discord.Member | discord.User) -> Asy
 async def show(display: RollDisplay, update_channel=False) -> Screen:
     """Send the roll and return what's shown, optionally in a guild with an
     update channel."""
-    screen = Screen(display)
+    assert display.ctx is not None, "Only new rolls can be shown"
+    screen = Screen(display, display.ctx)
     original = fake_interaction(screen, display.owner)
     screen.command = original
 
@@ -1159,6 +1183,9 @@ async def show(display: RollDisplay, update_channel=False) -> Screen:
         *, title: str, message: str, embed: discord.Embed | None = None, **_: Any
     ) -> AsyncMock:
         sent = AsyncMock(spec=discord.Message)
+        sent.id = 6
+        sent.channel = MagicMock(spec=discord.TextChannel)
+        sent.channel.id = 7
         posted = Message(handle=sent, title=title, content=message, embed=embed)
         sent.edit.side_effect = posted.record
         screen.update_channel.append(posted)
@@ -1194,18 +1221,71 @@ async def show(display: RollDisplay, update_channel=False) -> Screen:
     return screen
 
 
-async def press(screen: Screen, label: str, by: discord.Member | None = None):
-    """Press the shown button with the given label (by default, as the roll's owner)."""
+def press_interaction(
+    screen: Screen,
+    label: str,
+    by: discord.Member | None = None,
+    response_error: Exception | None = None,
+) -> tuple[Button, AsyncMock]:
+    """The pressed button and the press's interaction. A response error makes
+    the press's response fail."""
     assert screen.view is not None and screen.buttons is not None, "No buttons are shown"
     labels = [summary[0] for summary in screen.buttons]
     assert label in labels, f"{label!r} isn't shown; buttons are {labels}"
     index = labels.index(label)
     assert not screen.buttons[index][2], f"{label!r} is disabled"
-    assert screen.listening, "The buttons are no longer listening"
 
     button = cast(Button, screen.view.children[index])
     inter = fake_interaction(screen, by or screen.display.owner)
     inter.data = {"custom_id": button.custom_id}
+    inter.custom_id = button.custom_id
+    inter.type = discord.InteractionType.component
+    inter.view = None
+    inter.client = restarted_client(screen)
+    if response_error is not None:
+        inter.response.edit_message.side_effect = response_error
+    return button, inter
+
+
+def restarted_client(screen: Screen) -> MagicMock:
+    """The bot, which can refer to the roll's public message and report."""
+    client = MagicMock(spec=discord.Client)
+
+    def messageable(channel_id: int) -> MagicMock:
+        channel = MagicMock(spec=discord.PartialMessageable)
+
+        def partial_message(message_id: int) -> AsyncMock:
+            handle = AsyncMock(spec=discord.PartialMessage)
+            handle.jump_url = JUMP_URL
+            if message_id == MESSAGE_ID:
+                handle.edit.side_effect = screen.public.record
+            else:
+                assert screen.report is not None, "Only the report is in another channel"
+                handle.edit.side_effect = screen.report.record
+            return handle
+
+        channel.get_partial_message.side_effect = partial_message
+        return channel
+
+    client.get_partial_messageable.side_effect = messageable
+    return client
+
+
+async def press(
+    screen: Screen,
+    label: str,
+    by: discord.Member | None = None,
+    response_error: Exception | None = None,
+):
+    """Press the shown button with the given label (by default, as the roll's
+    owner). After a restart, the press restores the view."""
+    button, inter = press_interaction(screen, label, by, response_error)
+    if screen.restarted:
+        await press_restored(screen, inter)
+        return
+
+    assert screen.view is not None
+    assert screen.listening, "The buttons are no longer listening"
 
     # Mirrors py-cord's View dispatch, minus its error swallowing
     screen.view.message = inter.message
@@ -1213,6 +1293,36 @@ async def press(screen: Screen, label: str, by: discord.Member | None = None):
         await button.callback(inter)
     else:
         await screen.view.on_check_failure(inter)
+
+
+async def press_restored(screen: Screen, *inters: AsyncMock):
+    """Press buttons on a roll from before a restart, at once. Its character
+    is loaded again, as the character manager would."""
+    character = screen.display.character
+    with patch.object(services.char_mgr, "fetchid", new_callable=AsyncMock, return_value=character):
+        await asyncio.gather(*(restore.restore_press(inter) for inter in inters))
+
+    screen.restarted = False
+    if isinstance(screen.view, RollDisplay):
+        screen.display = screen.view
+
+
+async def restart(screen: Screen):
+    """Restart the bot: the roll's view and the hunts it listens to are gone,
+    and only its saved state remains."""
+    assert screen.view is not None, "No buttons are shown"
+    screen.view.stop()
+    HUNT_LISTENERS.clear()
+    guild = cast(MagicMock, screen.ctx.guild)
+    guild.get_member.return_value = screen.display.owner
+    screen.restarted = True
+
+
+async def saved(screen: Screen) -> RollDisplayState:
+    """The roll's saved state."""
+    state = await RollDisplayState.get(screen.display.outcome.id)
+    assert state is not None, "The roll wasn't saved"
+    return state
 
 
 async def press_reroll_failures(screen: Screen, by: discord.Member | None = None):
@@ -1546,7 +1656,7 @@ async def test_press_by_roller_for_player(
     await press_reroll_failures(screen, by=intruder)
 
     assert screen.ephemeral == []
-    assert screen.display.state.strategy is not None
+    assert screen.display.state.buttons.rerolled
 
 
 # Rerolls
@@ -1861,3 +1971,299 @@ async def test_stats_hidden(
     mock_log_roll.assert_awaited_once_with(
         2, 3, owner.id, MESSAGE_ID, None, roll, None, hidden=True
     )
+
+
+# Restarts
+
+
+@pytest.fixture(autouse=True)
+def clear_hunt_listeners() -> Iterator[None]:
+    """Keep hunt listeners from leaking between tests."""
+    yield
+    HUNT_LISTENERS.clear()
+
+
+async def test_shown_roll_saved(ctx: AppCtx, owner: discord.Member):
+    """Showing a roll saves what a restart needs to rebuild it."""
+    character = make_char("vampire")
+    roll = make_roll([6, 2], [1], 2, pool_str="Strength + Brawl")
+    screen = await show(make_display(ctx, owner, roll, comment="Hi", character=character))
+
+    state = await saved(screen)
+    assert state.roll == roll.to_state()
+    assert state.comment == "Hi"
+    assert state.character == character.id
+    assert state.owner == owner.id
+    assert state.roller == owner.id
+    assert state.guild == 2
+    assert state.public is not None
+    assert (state.public.channel, state.public.message) == (3, MESSAGE_ID)
+    assert not state.buttons.rerolled
+
+
+async def test_press_saved(ctx: AppCtx, owner: discord.Member):
+    """Each press saves the roll's new state."""
+    screen = await show(make_display(ctx, owner, make_roll([6, 2], [], 2)))
+    before = (await saved(screen)).last_pressed
+
+    await reroll(screen)
+
+    state = await saved(screen)
+    assert state.buttons.rerolled
+    assert state.roll.normal == [6, 10]
+    assert state.roll.strategy == "failures"
+    assert state.last_pressed > before
+
+
+async def test_failed_response_undoes_press(
+    ctx: AppCtx, owner: discord.Member, mock_log_roll: AsyncMock, mock_char_save: AsyncMock
+):
+    """If the press's response fails, the roll is as it was: nothing is saved,
+    logged, or marked."""
+    character = make_char("vampire")
+    screen = await show(make_display(ctx, owner, make_roll([6, 2], [], 2), character=character))
+    await reroll(screen)
+    error = discord.NotFound(MagicMock(status=404), "Unknown interaction")
+
+    with pytest.raises(discord.NotFound):
+        await press(screen, "Mark WP Use", response_error=error)
+
+    assert not screen.display.state.buttons.wp_marked
+    assert not (await saved(screen)).buttons.wp_marked
+    assert character.superficial_wp == 0
+    mock_char_save.assert_not_awaited()
+
+    # The roll can still be pressed
+    await press_mark_wp(screen)
+    assert screen.display.state.buttons.wp_marked
+
+
+async def test_failed_reroll_response_keeps_dice(ctx: AppCtx, owner: discord.Member):
+    """An undone reroll restores the original dice."""
+    screen = await show(make_display(ctx, owner, make_roll([6, 2], [], 2)))
+    error = discord.NotFound(MagicMock(status=404), "Unknown interaction")
+
+    with patch("inconnu.d10", return_value=10), pytest.raises(discord.NotFound):
+        await press(screen, "Re-Roll Failures", response_error=error)
+
+    assert screen.display.outcome.normal.dice == [6, 2]
+    assert screen.display.outcome.strategy is None
+    assert screen.display.state.roll.normal == [6, 2]
+
+
+async def test_failed_save_is_logged(ctx: AppCtx, owner: discord.Member):
+    """A failed save doesn't fail the press, which the user already sees."""
+    screen = await show(make_display(ctx, owner, make_roll([6, 2], [], 2)))
+
+    with (
+        patch.object(RollDisplayState, "save", side_effect=PyMongoError("down")),
+        patch.object(inconnu.vr.rolldisplay.logger, "exception") as mock_log,
+    ):
+        await reroll(screen)
+
+    assert screen.embed is not None
+    assert screen.embed.title == "SUCCESS! (2)"
+    mock_log.assert_called_once()
+
+
+async def test_restored_press(ctx: AppCtx, owner: discord.Member):
+    """After a restart, a press rebuilds the roll and works as before."""
+    character = make_char("vampire")
+    screen = await show(make_display(ctx, owner, make_roll([6, 2], [], 2), character=character))
+    await restart(screen)
+
+    await reroll(screen)
+
+    assert screen.embed is not None
+    assert screen.embed.title == "SUCCESS! (2)"
+    assert screen.buttons == [("Mark WP Use", PRIMARY, False, None)]
+    assert screen.listening
+    assert (await saved(screen)).buttons.rerolled
+
+
+async def test_restored_press_then_live_press(
+    ctx: AppCtx, owner: discord.Member, mock_char_save: AsyncMock
+):
+    """The rebuilt view takes later presses."""
+    character = make_char("vampire")
+    screen = await show(make_display(ctx, owner, make_roll([6, 2], [], 2), character=character))
+    await restart(screen)
+    await reroll(screen)
+
+    await press_mark_wp(screen)
+
+    assert screen.buttons == [("Mark WP Use", SECONDARY, True, None)]
+    assert character.superficial_wp == 1
+    mock_char_save.assert_awaited()
+
+
+async def test_restored_after_reroll(ctx: AppCtx, owner: discord.Member):
+    """A roll rerolled before the restart rebuilds with its rerolled dice."""
+    character = make_char("vampire")
+    screen = await show(make_display(ctx, owner, make_roll([6, 2], [], 2), character=character))
+    await reroll(screen)
+    await restart(screen)
+
+    await press_mark_wp(screen)
+
+    assert screen.embed is not None
+    assert screen.embed.title == "SUCCESS! (2)"
+    assert field_map(screen.embed)["Updates"] == (
+        "`Reroll:` Rerolling Failures from `Failure (1)`\n`WP:` Marked"
+    )
+
+
+async def test_restored_hidden_roll(ctx: AppCtx, owner: discord.Member):
+    """A rebuilt hidden roll still updates its public copy and report."""
+    screen = await show(
+        make_display(ctx, owner, make_roll([6, 2], [], 2), hide_dice=True), update_channel=True
+    )
+    await restart(screen)
+
+    await reroll(screen)
+
+    assert screen.private is not None and screen.private.embed is not None
+    assert screen.private.embed.title == "SUCCESS! (2)"
+    assert screen.embed is not None and screen.embed.title == "SUCCESS! (2)"
+    assert screen.report is not None and screen.report.embed is not None
+    assert screen.report.embed.to_dict() == screen.private.embed.to_dict()
+
+
+async def test_restored_press_by_non_owner(
+    ctx: AppCtx, owner: discord.Member, intruder: discord.Member
+):
+    """A rebuilt roll still refuses others' presses."""
+    screen = await show(make_display(ctx, owner, make_roll([6, 2], [], 2)))
+    await restart(screen)
+
+    await press_reroll_failures(screen, by=intruder)
+
+    assert screen.ephemeral == ["This button doesn't belong to you!"]
+    assert not (await saved(screen)).buttons.rerolled
+
+
+async def test_restored_press_error_reported(ctx: AppCtx, owner: discord.Member):
+    """Errors in a rebuilt roll's press reach the view's error handler."""
+    character = make_char("vampire")
+    screen = await show(
+        make_display(ctx, owner, make_roll([6, 2], [], 2), comment="surge", character=character)
+    )
+    await restart(screen)
+    error = RuntimeError("Rouse failed")
+
+    with (
+        patch("inconnu.misc.perform_rouse", new_callable=AsyncMock, side_effect=error),
+        patch.object(RollDisplay, "on_error", new_callable=AsyncMock) as mock_on_error,
+    ):
+        await press_rouse(screen)
+
+    mock_on_error.assert_awaited_once_with(error, ANY, ANY)
+
+
+@pytest.mark.parametrize("cause", ["expired", "deleted", "character"])
+async def test_restored_unavailable(ctx: AppCtx, owner: discord.Member, cause: str):
+    """A roll that can't be rebuilt has its buttons disabled."""
+    screen = await show(
+        make_display(ctx, owner, make_roll([6, 2], [], 2), character=make_char("vampire"))
+    )
+    await restart(screen)
+    later = datetime.now(UTC) + timedelta(seconds=ROLL_DISPLAY_TIMEOUT)
+    clock = MagicMock(wraps=datetime)
+    clock.now.return_value = later if cause == "expired" else datetime.now(UTC)
+    match cause:
+        case "deleted":
+            await (await saved(screen)).delete()
+        case "character":
+            screen.display.character = None
+
+    # mongomock enforces the TTL index itself, so expiry moves the clock forward
+    with patch("models.rolldisplaystate.datetime", clock):
+        await press_reroll_failures(screen)
+
+    assert screen.buttons is not None
+    assert all(disabled for _, _, disabled, _ in screen.buttons)
+    assert not screen.listening
+    assert screen.embed is not None and screen.embed.title == "FAILURE! (1)"
+
+
+async def test_simultaneous_restored_presses(
+    ctx: AppCtx, owner: discord.Member, mock_log_roll: AsyncMock
+):
+    """Presses that arrive together rebuild the roll once, and the second
+    finds the roll already rerolled."""
+    character = make_char("vampire")
+    screen = await show(make_display(ctx, owner, make_roll([6, 2], [], 2), character=character))
+    await restart(screen)
+    _, first = press_interaction(screen, "Re-Roll Failures")
+    _, second = press_interaction(screen, "Max Crits")
+    load = RollDisplayState.get
+
+    async def slow_load(oid: ObjectId) -> RollDisplayState | None:
+        """Load the state over a network, letting the other press arrive."""
+        await asyncio.sleep(0)
+        return await load(oid)
+
+    with (
+        patch("inconnu.d10", return_value=10),
+        patch.object(RollDisplayState, "get", side_effect=slow_load),
+        patch.object(restore.logger, "info") as mock_info,
+    ):
+        await press_restored(screen, first, second)
+
+    mock_info.assert_called_once_with("Restored roll {}", screen.display.outcome.id)
+    assert mock_log_roll.await_count == 2  # The roll and one reroll
+    assert screen.display.state.buttons.strategy == "reroll_failures"
+    assert screen.buttons == [("Mark WP Use", PRIMARY, False, None)]
+
+
+async def test_restored_failed_hunt(ctx: AppCtx, owner: discord.Member):
+    """A failed hunt rebuilt after a restart still shows the Slake menu when
+    rerolled into success."""
+    character = make_char("vampire", hunger=3)
+    listener = partial(MACRO_ROLL.reroll_listener, ephemeral=False)
+    display = make_display(
+        ctx,
+        owner,
+        make_roll([6, 2], [], 2),
+        character=character,
+        listener=listener,
+        timeout=MACRO_ROLL.remove_hunt_listener,
+        hunt=True,
+    )
+    screen = await show(display)
+    HUNT_LISTENERS[display.outcome.id] = None
+    await restart(screen)
+
+    with patch.object(MACRO_ROLL, "__slake", new_callable=AsyncMock) as mock_slake:
+        await reroll(screen)
+
+    mock_slake.assert_awaited_once_with(ANY, character, None, False)
+    assert display.outcome.id not in HUNT_LISTENERS
+
+
+@pytest.mark.parametrize(
+    "custom_id,component,live,handled",
+    [
+        ("roll:0123456789abcdef01234567:wp", True, False, True),
+        ("roll:0123456789abcdef01234567:wp", True, True, False),
+        ("roll:0123456789abcdef01234567:wp", False, False, False),
+        ("roll:nonsense:wp", True, False, False),
+        ("help-menu", True, False, False),
+    ],
+)
+async def test_handle_orphan(custom_id: str, component: bool, live: bool, handled: bool):
+    """Only presses on roll buttons that no live view took are restored."""
+    inter = MagicMock(spec=discord.Interaction)
+    inter.custom_id = custom_id
+    inter.type = (
+        discord.InteractionType.component
+        if component
+        else discord.InteractionType.application_command
+    )
+    inter.view = MagicMock(spec=RollDisplay) if live else None
+
+    with patch.object(restore, "restore_press", new_callable=AsyncMock) as mock_restore:
+        assert restore.handle_orphan(inter) is handled
+        await asyncio.sleep(0)
+
+    assert mock_restore.await_count == int(handled)

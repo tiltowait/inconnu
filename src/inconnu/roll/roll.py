@@ -1,6 +1,6 @@
 """rollresult.py - Class for calculating the results of a roll."""
 
-from typing import Literal
+from typing import Literal, Self
 
 from bson import ObjectId
 
@@ -9,6 +9,7 @@ from constants import ATTRIBUTES_AND_SKILLS, MAX_POOL
 from inconnu.roll.dicethrow import DiceThrow
 from models import Impairment
 from models.pool import pool_traits
+from models.rolldisplaystate import RollState
 
 __MAX_REROLL = 3
 
@@ -74,12 +75,40 @@ class Roll:
         else:
             self.syntax = " ".join(syntax.split())
 
-        # We can use WP if an Attribute is used in the roll
-        self.can_reroll = True
+        self.can_reroll = _can_reroll(pool_str)
 
-        if self.pool_str:
-            if not pool_traits(self.pool_str) & ATTRIBUTES_AND_SKILLS:
-                self.can_reroll = False
+    def to_state(self) -> RollState:
+        """The roll's dice and parameters, for saving."""
+        return RollState(
+            normal=list(self.normal.dice),
+            hunger=list(self.hunger.dice),
+            hunger_rating=self.hunger_rating,
+            difficulty=self.difficulty,
+            pool_str=self.pool_str,
+            syntax=self.syntax,
+            impairment_penalty=self.impairment_penalty,
+            base_pool=self.base_pool,
+            strategy=self.strategy,
+            descriptor=self.descriptor,
+        )
+
+    @classmethod
+    def from_state(cls, oid: ObjectId, state: RollState) -> Self:
+        """Rebuild a saved roll without rolling any dice."""
+        roll = cls.__new__(cls)
+        roll.id = oid
+        roll.impairment_penalty = state.impairment_penalty
+        roll.base_pool = state.base_pool
+        roll.hunger_rating = state.hunger_rating
+        roll.normal = DiceThrow(list(state.normal))
+        roll.hunger = DiceThrow(list(state.hunger))
+        roll.difficulty = state.difficulty
+        roll.strategy = state.strategy
+        roll.descriptor = state.descriptor
+        roll.pool_str = state.pool_str
+        roll.syntax = state.syntax
+        roll.can_reroll = _can_reroll(state.pool_str)
+        return roll
 
     # We could technically do this with stored properties, but the math is extremely
     # fast, so we will do it this way for legibility. This will also more easily let
@@ -248,6 +277,14 @@ class Roll:
 
         new_throw = DiceThrow(new_dice)
         self.normal = new_throw
+
+
+def _can_reroll(pool_str: str | None) -> bool:
+    """Whether Willpower can reroll the pool: it names an Attribute or Skill, or
+    no Traits at all."""
+    if pool_str:
+        return bool(pool_traits(pool_str) & ATTRIBUTES_AND_SKILLS)
+    return True
 
 
 def _reroll_failures(dice: list[int]) -> list[int]:

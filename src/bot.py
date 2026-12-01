@@ -14,6 +14,7 @@ import inconnu
 import services
 from config import settings
 from ctx import AppCtx, Channel
+from inconnu.vr import restore
 from models import RPPost, VChar
 from services import WebhookCache
 from services.lockdown import LOCKDOWN_DELAY, Lockdown, LockdownReason
@@ -235,9 +236,12 @@ class InconnuBot(discord.AutoShardedBot):
     # Events
 
     async def on_interaction(self, interaction: discord.Interaction):
-        """Check whether the bot is ready before allowing the interaction to go through."""
+        """Check whether the bot is ready before allowing the interaction to go
+        through. Presses on rolls from before a restart rebuild their view."""
         if not services.emojis.loaded:
             await services.emojis.load(self)
+        if restore.handle_orphan(interaction):
+            return
         await self.process_application_commands(interaction)
 
     async def on_connect(self):

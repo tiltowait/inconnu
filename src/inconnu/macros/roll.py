@@ -19,6 +19,7 @@ from inconnu.macros import macro_common
 from inconnu.misc import rouse
 from inconnu.roll import Roll
 from inconnu.vr import display_outcome, hidden_dice_allowed, perform_roll
+from inconnu.vr.rolldisplay import RerollListener, TimeoutHandler
 from models import ImpairmentCategory, VChar
 from models.vchardocs import VCharMacro
 from services.haven import Haven
@@ -135,6 +136,7 @@ async def roll(
                 remove_hunt_listener,
                 impairment_category=impairment_category,
                 hide_dice=hide_dice,
+                hunt=macro.hunt,
             )
 
             if macro.hunt:
@@ -204,6 +206,18 @@ async def reroll_listener(
             await menu.close()
 
         await remove_hunt_listener(outcome)
+
+
+def restore_hunt(
+    outcome: Roll, rerolled: bool, hide_dice: bool
+) -> tuple[RerollListener, TimeoutHandler]:
+    """After a restart, listen again to a hunt's roll, returning the listener
+    and timeout handler for its rebuilt display. Only a failed hunt that hasn't
+    been rerolled needs it: a reroll into success shows the Slake menu. A
+    successful hunt's menu didn't survive the restart."""
+    if not rerolled and not outcome.is_successful:
+        __HUNT_LISTENERS[outcome.id] = None
+    return partial(reroll_listener, ephemeral=hide_dice), remove_hunt_listener
 
 
 async def remove_hunt_listener(outcome: Roll | None):

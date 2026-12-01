@@ -3,6 +3,7 @@
 from models.frenzy import MAX_FRENZY_BONUS, FrenzyAdvantage, FrenzyPenalty
 from models.impairment import IMPAIRMENT_DICE, Impairment, ImpairmentCategory, RollCategory
 from models.postedheader import PostedHeader
+from models.rolldisplaystate import RollDisplayState
 from models.rpheader import HeaderSubdoc
 from models.rppost import RPPost
 from models.vchar import VChar
@@ -25,6 +26,7 @@ __all__ = (
     "RPPost",
     "ResonanceMode",
     "RollCategory",
+    "RollDisplayState",
     "VChar",
     "VGuild",
     "VUser",

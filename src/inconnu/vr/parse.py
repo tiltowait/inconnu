@@ -233,9 +233,11 @@ async def display_outcome(
     *,
     impairment_category: ImpairmentCategory | None = None,
     hide_dice=False,
+    hunt=False,
 ):
-    """Display the roll results."""
-    roll_display = RollDisplay(
+    """Display the roll results. Hunts (from macros) note it, so a restart
+    can restore the Slake menu's reroll handling."""
+    roll_display = RollDisplay.new(
         ctx,
         results,
         comment,
@@ -245,6 +247,7 @@ async def display_outcome(
         timeout,
         impairment_category=impairment_category,
         hide_dice=hide_dice,
+        hunt=hunt,
     )
 
     await roll_display.display()

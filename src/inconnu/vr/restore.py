@@ -117,10 +117,6 @@ async def _rebuild(interaction: AppInteraction, oid: ObjectId) -> RollDisplay | 
         return None
 
     view = RollDisplay(state, guild=interaction.guild, owner=owner, character=character)
-    if state.hunt:
-        view.listener, view.timeout_handler = restore_hunt(
-            view.outcome, state.buttons.rerolled, state.hide_dice
-        )
     view.restore_messages(interaction.client)
     logger.info("Restored roll {}", oid)
     return view
@@ -160,6 +156,12 @@ async def _press(view: RollDisplay, interaction: AppInteraction):
         view.message = interaction if message.flags.ephemeral else message
     try:
         if await view.interaction_check(interaction):
+            if view.state.hunt and view.listener is None:
+                # Only now, since a view that never registers never times out
+                # to remove the listener
+                view.listener, view.timeout_handler = restore_hunt(
+                    view.outcome, view.state.buttons.rerolled, view.hide_dice
+                )
             await button.callback(interaction)
         else:
             await view.on_check_failure(interaction)

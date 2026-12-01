@@ -2291,6 +2291,30 @@ async def test_restored_failed_hunt(ctx: AppCtx, owner: discord.Member):
     assert display.outcome.id not in HUNT_LISTENERS
 
 
+async def test_restored_hunt_refused_press(
+    ctx: AppCtx, owner: discord.Member, intruder: discord.Member
+):
+    """A refused press on a rebuilt hunt leaves no listener behind, since its
+    view never registers to time out."""
+    listener = partial(MACRO_ROLL.reroll_listener, ephemeral=False)
+    display = make_display(
+        ctx,
+        owner,
+        make_roll([6, 2], [], 2),
+        character=make_char("vampire", hunger=3),
+        listener=listener,
+        timeout=MACRO_ROLL.remove_hunt_listener,
+        hunt=True,
+    )
+    screen = await show(display)
+    await restart(screen)
+
+    await press_reroll_failures(screen, by=intruder)
+
+    assert screen.ephemeral == ["This button doesn't belong to you!"]
+    assert not HUNT_LISTENERS
+
+
 @pytest.mark.parametrize(
     "custom_id,component,live,handled",
     [

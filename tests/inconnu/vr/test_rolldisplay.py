@@ -9,6 +9,7 @@ from functools import partial
 from typing import Any, cast
 from unittest.mock import ANY, AsyncMock, MagicMock, patch
 
+import aiohttp
 import discord
 import pytest
 from beanie import PydanticObjectId
@@ -2027,7 +2028,9 @@ async def test_failed_response_undoes_press(
     character = make_char("vampire")
     screen = await show(make_display(ctx, owner, make_roll([6, 2], [], 2), character=character))
     await reroll(screen)
-    error = discord.NotFound(MagicMock(status=404), "Unknown interaction")
+    error = discord.NotFound(
+        MagicMock(spec=aiohttp.ClientResponse, status=404), "Unknown interaction"
+    )
 
     with pytest.raises(discord.NotFound):
         await press(screen, "Mark WP Use", response_error=error)
@@ -2045,7 +2048,9 @@ async def test_failed_response_undoes_press(
 async def test_failed_reroll_response_keeps_dice(ctx: AppCtx, owner: discord.Member):
     """An undone reroll restores the original dice."""
     screen = await show(make_display(ctx, owner, make_roll([6, 2], [], 2)))
-    error = discord.NotFound(MagicMock(status=404), "Unknown interaction")
+    error = discord.NotFound(
+        MagicMock(spec=aiohttp.ClientResponse, status=404), "Unknown interaction"
+    )
 
     with patch("inconnu.d10", return_value=10), pytest.raises(discord.NotFound):
         await press(screen, "Re-Roll Failures", response_error=error)
@@ -2188,7 +2193,7 @@ async def test_restored_unavailable(ctx: AppCtx, owner: discord.Member, cause: s
     )
     await restart(screen)
     later = datetime.now(UTC) + timedelta(seconds=ROLL_DISPLAY_TIMEOUT)
-    clock = MagicMock(wraps=datetime)
+    clock = MagicMock(spec=datetime, wraps=datetime)
     clock.now.return_value = later if cause == "expired" else datetime.now(UTC)
     match cause:
         case "deleted":

@@ -153,8 +153,11 @@ async def _press(view: RollDisplay, interaction: AppInteraction):
         await interaction.response.edit_message(view=view)
         return
 
-    if interaction.message is not None:
-        view.message = interaction.message
+    if (message := interaction.message) is not None:
+        # The channel API can't edit an ephemeral message (a hidden roll's
+        # buttons), so it keeps the interaction, as display() keeps the
+        # followup. py-cord never replaces an interaction-backed handle.
+        view.message = interaction if message.flags.ephemeral else message
     try:
         if await view.interaction_check(interaction):
             await button.callback(interaction)

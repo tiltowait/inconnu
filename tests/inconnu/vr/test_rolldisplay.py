@@ -1160,7 +1160,9 @@ def fake_interaction(screen: Screen, user: discord.Member | discord.User) -> Asy
     # py-cord gives a press the button's message. It edits through the channel
     # API, which can't find an ephemeral message.
     pressed = AsyncMock(spec=discord.Message)
-    if screen.private is not None and screen.controls is screen.private:
+    ephemeral = screen.private is not None and screen.controls is screen.private
+    pressed.flags = discord.MessageFlags(ephemeral=ephemeral)
+    if ephemeral:
         pressed.edit.side_effect = discord.NotFound(MagicMock(status=404), "Unknown Message")
     else:
         pressed.edit.side_effect = screen.public.record
@@ -1244,6 +1246,8 @@ def press_interaction(
     inter.client = restarted_client(screen)
     if response_error is not None:
         inter.response.edit_message.side_effect = response_error
+    # A press's original response is the message with the buttons
+    inter.edit.side_effect = screen.controls.record
     return button, inter
 
 
@@ -2127,6 +2131,22 @@ async def test_restored_hidden_roll(ctx: AppCtx, owner: discord.Member):
     assert screen.embed is not None and screen.embed.title == "SUCCESS! (2)"
     assert screen.report is not None and screen.report.embed is not None
     assert screen.report.embed.to_dict() == screen.private.embed.to_dict()
+
+
+async def test_restored_hidden_timeout(ctx: AppCtx, owner: discord.Member):
+    """A rebuilt hidden roll still disables its private buttons on timeout,
+    though the channel API can't edit them."""
+    display = make_display(
+        ctx, owner, make_roll([6, 2], [], 2), character=make_char("vampire"), hide_dice=True
+    )
+    screen = await show(display)
+    await restart(screen)
+    await reroll(screen)
+
+    await time_out(screen)
+
+    assert screen.private is not None and screen.private.buttons is not None
+    assert all(disabled for _, _, disabled, _ in screen.private.buttons)
 
 
 async def test_restored_press_by_non_owner(

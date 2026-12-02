@@ -19,6 +19,7 @@ from models import RPPost, VChar
 from services import WebhookCache
 from services.lockdown import LOCKDOWN_DELAY, Lockdown, LockdownReason
 from services.webhooks import UNKNOWN_WEBHOOK, ChannelWebhook, webhook_home
+from ui import expired
 
 # Seconds between supporter sync attempts
 SUPPORTER_SYNC_RETRIES = (60, 300, 900)
@@ -237,10 +238,17 @@ class InconnuBot(discord.AutoShardedBot):
 
     async def on_interaction(self, interaction: discord.Interaction):
         """Check whether the bot is ready before allowing the interaction to go
-        through. Presses on rolls from before a restart rebuild their view."""
+        through. Presses on rolls from before a restart rebuild their view;
+        presses on other components nothing listens to have expired."""
         if not services.emojis.loaded:
             await services.emojis.load(self)
         if restore.handle_orphan(interaction):
+            return
+        if expired.unclaimed(interaction):
+            # Persistent views (the help menu) register on ready, so presses
+            # before then are left alone
+            if self.is_ready():
+                await expired.expire(interaction)
             return
         await self.process_application_commands(interaction)
 

@@ -19,6 +19,7 @@ from ctx import AppInteraction
 from inconnu.macros.roll import restore_hunt
 from inconnu.vr.rolldisplay import CUSTOM_ID_PREFIX, RollDisplay
 from models import RollDisplayState
+from ui.expired import expire, unclaimed
 
 # Presses that arrive while their roll is being rebuilt use the same view
 _rebuilding: dict[ObjectId, asyncio.Future[RollDisplay | None]] = {}
@@ -28,7 +29,7 @@ _tasks: set[asyncio.Task[None]] = set()
 def handle_orphan(interaction: discord.Interaction) -> bool:
     """Take a press on a roll button that no live view took, returning whether
     it was one. The press runs in the background."""
-    if interaction.type is not discord.InteractionType.component or interaction.view is not None:
+    if not unclaimed(interaction):
         return False
     if _roll_id(interaction) is None:
         return False
@@ -59,7 +60,7 @@ def _roll_id(interaction: discord.Interaction) -> ObjectId | None:
 async def restore_press(interaction: AppInteraction):
     """Rebuild the pressed roll's view and press the button through it. A
     roll that can't be rebuilt (expired, or its character or owner is gone)
-    has its buttons disabled."""
+    is expired like any unclaimed component."""
     oid = _roll_id(interaction)
     if oid is None:
         raise ValueError(f"Not a roll button: {interaction.custom_id}")
@@ -89,17 +90,17 @@ async def restore_press(interaction: AppInteraction):
             del _rebuilding[oid]
 
     if view is None:
-        await _disable(interaction)
+        await expire(interaction)
     else:
         await _press(view, interaction)
 
 
 async def _rebuild(interaction: AppInteraction, oid: ObjectId) -> RollDisplay | None:
-    """Rebuild the roll's view from its state. If it can't be rebuilt, disable
-    the pressed buttons and return None."""
+    """Rebuild the roll's view from its state. If it can't be rebuilt, expire
+    the press and return None."""
     state = await RollDisplayState.get(oid)
     if state is None or state.expired:
-        await _disable(interaction)
+        await expire(interaction)
         return None
 
     character = None
@@ -107,13 +108,13 @@ async def _rebuild(interaction: AppInteraction, oid: ObjectId) -> RollDisplay | 
         character = await services.char_mgr.fetchid(state.character)
         if character is None:
             logger.info("Roll {}'s character was deleted", oid)
-            await _disable(interaction)
+            await expire(interaction)
             return None
 
     owner = await _user(interaction, state.owner)
     if owner is None:
         logger.info("Roll {}'s owner can't be found", oid)
-        await _disable(interaction)
+        await expire(interaction)
         return None
 
     view = RollDisplay(state, guild=interaction.guild, owner=owner, character=character)
@@ -167,18 +168,3 @@ async def _press(view: RollDisplay, interaction: AppInteraction):
             await view.on_check_failure(interaction)
     except Exception as err:
         await view.on_error(err, button, interaction)
-
-
-async def _disable(interaction: AppInteraction):
-    """Disable the pressed message's buttons."""
-    message = interaction.message
-    if message is None:
-        await interaction.response.defer()
-        return
-
-    view = discord.ui.View.from_message(message, timeout=None)
-    for item in view.children:
-        if isinstance(item, discord.ui.Button):
-            item.disabled = True
-    view.stop()  # Nothing to listen for
-    await interaction.response.edit_message(view=view)

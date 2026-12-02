@@ -35,6 +35,40 @@ def mock_bot() -> MockBot:
     return bot
 
 
+# Interactions
+
+
+@pytest.mark.parametrize(
+    "roll,unclaimed,ready,expired,commands",
+    [
+        (True, True, True, False, False),
+        (False, True, True, True, False),
+        (False, True, False, False, False),
+        (False, False, True, False, True),
+    ],
+)
+async def test_on_interaction(
+    mock_bot: MockBot, roll: bool, unclaimed: bool, ready: bool, expired: bool, commands: bool
+):
+    """Roll presses nothing took are restored, and other such presses expire
+    once the bot is ready (so its persistent views are registered). Everything
+    else goes to the commands."""
+    mock_bot.is_ready.return_value = ready
+    mock_bot.process_application_commands = AsyncMock()
+    inter = MagicMock(spec=discord.Interaction)
+
+    with (
+        patch.object(services.emojis, "loaded", True),
+        patch.object(bot_module.restore, "handle_orphan", return_value=roll),
+        patch.object(bot_module.expired, "unclaimed", return_value=unclaimed),
+        patch.object(bot_module.expired, "expire", new_callable=AsyncMock) as mock_expire,
+    ):
+        await InconnuBot.on_interaction(mock_bot, inter)
+
+    assert mock_expire.await_count == int(expired)
+    assert mock_bot.process_application_commands.await_count == int(commands)
+
+
 # Cog loading
 
 

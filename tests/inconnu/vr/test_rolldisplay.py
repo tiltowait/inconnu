@@ -1155,6 +1155,8 @@ def fake_interaction(screen: Screen, user: discord.Member | discord.User) -> Asy
     # Button presses edit the message the button is on
     inter.response.edit_message.side_effect = lambda **kwargs: screen.controls.record(**kwargs)
     inter.response.send_message.side_effect = screen.record_ephemeral
+    inter.followup = AsyncMock(spec=discord.Webhook)
+    inter.followup.send.side_effect = screen.record_ephemeral
     # The original interaction's response is the public message
     inter.edit_original_response.side_effect = screen.public.record
     inter.edit.side_effect = screen.public.record
@@ -1240,7 +1242,7 @@ def press_interaction(
 
     button = cast(Button, screen.view.children[index])
     inter = fake_interaction(screen, by or screen.display.owner)
-    inter.data = {"custom_id": button.custom_id}
+    inter.data = {"custom_id": button.custom_id, "component_type": button.type.value}
     inter.custom_id = button.custom_id
     inter.type = discord.InteractionType.component
     inter.view = None
@@ -2202,7 +2204,8 @@ async def test_restored_press_error_reported(ctx: AppCtx, owner: discord.Member)
 
 @pytest.mark.parametrize("cause", ["expired", "deleted", "character"])
 async def test_restored_unavailable(ctx: AppCtx, owner: discord.Member, cause: str):
-    """A roll that can't be rebuilt has its buttons disabled."""
+    """A roll that can't be rebuilt has expired: the user is told, and its
+    buttons are disabled."""
     screen = await show(
         make_display(ctx, owner, make_roll([6, 2], [], 2), character=make_char("vampire"))
     )
@@ -2220,6 +2223,7 @@ async def test_restored_unavailable(ctx: AppCtx, owner: discord.Member, cause: s
     with patch("models.rolldisplaystate.datetime", clock):
         await press_reroll_failures(screen)
 
+    assert screen.ephemeral == ["Sorry, that button has expired."]
     assert screen.buttons is not None
     assert all(disabled for _, _, disabled, _ in screen.buttons)
     assert not screen.listening

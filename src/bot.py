@@ -19,7 +19,7 @@ from models import RPPost, VChar
 from services import WebhookCache
 from services.lockdown import LOCKDOWN_DELAY, Lockdown, LockdownReason
 from services.webhooks import UNKNOWN_WEBHOOK, ChannelWebhook, webhook_home
-from ui import expired
+from ui import expired, shutdown
 
 # Seconds between supporter sync attempts
 SUPPORTER_SYNC_RETRIES = (60, 300, 900)
@@ -235,6 +235,12 @@ class InconnuBot(discord.AutoShardedBot):
         )
 
     # Events
+
+    async def close(self):
+        """End live views before disconnecting, while requests still work."""
+        if not self.is_closed():
+            await shutdown.end_views(self)
+        await super().close()
 
     async def on_interaction(self, interaction: discord.Interaction):
         """Check whether the bot is ready before allowing the interaction to go

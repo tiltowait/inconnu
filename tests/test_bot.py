@@ -71,6 +71,25 @@ async def test_on_interaction(
     assert mock_bot.process_application_commands.await_count == int(commands)
 
 
+# Closing
+
+
+@pytest.mark.parametrize("closed", [False, True])
+async def test_close_ends_views(mock_bot: MockBot, closed: bool):
+    """Closing ends live views first, while requests still work, but only
+    once."""
+    mock_bot.is_closed.return_value = closed
+
+    with (
+        patch.object(bot_module.shutdown, "end_views", new_callable=AsyncMock) as mock_end,
+        patch.object(discord.AutoShardedBot, "close", new_callable=AsyncMock) as mock_close,
+    ):
+        await InconnuBot.close(mock_bot)
+
+    assert mock_end.await_count == int(not closed)
+    mock_close.assert_awaited_once()
+
+
 # Cog loading
 
 

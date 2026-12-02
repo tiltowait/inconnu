@@ -2361,7 +2361,22 @@ async def test_handle_orphan(custom_id: str, component: bool, live: bool, handle
     inter.view = MagicMock(spec=RollDisplay) if live else None
 
     with patch.object(restore, "restore_press", new_callable=AsyncMock) as mock_restore:
-        assert restore.handle_orphan(inter) is handled
-        await asyncio.sleep(0)
+        assert await restore.handle_orphan(inter) is handled
 
     assert mock_restore.await_count == int(handled)
+
+
+async def test_handle_orphan_logs_rebuild_failure():
+    """A failure to rebuild the roll is logged, and the press counts as handled."""
+    inter = MagicMock(spec=discord.Interaction)
+    inter.custom_id = "roll:0123456789abcdef01234567:wp"
+    inter.type = discord.InteractionType.component
+    inter.view = None
+
+    with (
+        patch.object(restore, "restore_press", side_effect=PyMongoError("down")),
+        patch.object(restore.logger, "exception") as mock_log,
+    ):
+        assert await restore.handle_orphan(inter)
+
+    mock_log.assert_called_once()

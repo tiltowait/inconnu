@@ -23,29 +23,22 @@ from ui.expired import expire, unclaimed
 
 # Presses that arrive while their roll is being rebuilt use the same view
 _rebuilding: dict[ObjectId, asyncio.Future[RollDisplay | None]] = {}
-_tasks: set[asyncio.Task[None]] = set()
 
 
-def handle_orphan(interaction: discord.Interaction) -> bool:
-    """Take a press on a roll button that no live view took, returning whether
-    it was one. The press runs in the background."""
-    if not unclaimed(interaction):
-        return False
-    if _roll_id(interaction) is None:
+async def handle_orphan(interaction: discord.Interaction) -> bool:
+    """Handle a press on a roll button that no live view took, returning
+    whether it was one. py-cord runs each on_interaction in its own task, so
+    awaiting the press holds up nothing else."""
+    if not unclaimed(interaction) or _roll_id(interaction) is None:
         return False
 
-    task = asyncio.create_task(restore_press(cast(AppInteraction, interaction)))
-    _tasks.add(task)
-    task.add_done_callback(_finish)
+    try:
+        await restore_press(cast(AppInteraction, interaction))
+    except Exception:
+        # Failures inside the press are reported by the view; these are
+        # failures to rebuild it
+        logger.exception("Couldn't restore a roll")
     return True
-
-
-def _finish(task: asyncio.Task[None]):
-    """Forget the task, logging any failure. Failures inside the press are
-    reported by the view; these are failures to rebuild it."""
-    _tasks.discard(task)
-    if not task.cancelled() and (err := task.exception()) is not None:
-        logger.opt(exception=err).error("Couldn't restore a roll")
 
 
 def _roll_id(interaction: discord.Interaction) -> ObjectId | None:

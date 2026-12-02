@@ -59,7 +59,9 @@ async def test_on_interaction(
 
     with (
         patch.object(services.emojis, "loaded", True),
-        patch.object(bot_module.restore, "handle_orphan", return_value=roll),
+        patch.object(
+            bot_module.restore, "handle_orphan", new_callable=AsyncMock, return_value=roll
+        ),
         patch.object(bot_module.expired, "unclaimed", return_value=unclaimed),
         patch.object(bot_module.expired, "expire", new_callable=AsyncMock) as mock_expire,
     ):

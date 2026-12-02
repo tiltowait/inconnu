@@ -242,7 +242,7 @@ class InconnuBot(discord.AutoShardedBot):
         presses on other components nothing listens to have expired."""
         if not services.emojis.loaded:
             await services.emojis.load(self)
-        if restore.handle_orphan(interaction):
+        if await restore.handle_orphan(interaction):
             return
         if expired.unclaimed(interaction):
             # Persistent views (the help menu) register on ready, so presses

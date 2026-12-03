@@ -14,6 +14,7 @@ import inconnu
 import services
 from config import settings
 from ctx import AppCtx, Channel
+from inconnu.roleplay import restore as rolepost_restore
 from inconnu.vr import restore
 from models import RPPost, VChar
 from services import WebhookCache
@@ -244,11 +245,14 @@ class InconnuBot(discord.AutoShardedBot):
 
     async def on_interaction(self, interaction: discord.Interaction):
         """Check whether the bot is ready before allowing the interaction to go
-        through. Presses on rolls from before a restart rebuild their view;
-        presses on other components nothing listens to have expired."""
+        through. Presses on rolls and Rolepost submissions from before a
+        restart rebuild their view or modal; presses on other components
+        nothing listens to have expired."""
         if not services.emojis.loaded:
             await services.emojis.load(self)
         if await restore.handle_orphan(interaction):
+            return
+        if await rolepost_restore.handle_orphan(interaction):
             return
         if expired.unclaimed(interaction):
             # Persistent views (the help menu) register on ready, so presses

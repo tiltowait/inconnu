@@ -5,14 +5,16 @@ import re
 from typing import TYPE_CHECKING, Any, cast
 
 import discord
+from beanie import PydanticObjectId
 from loguru import logger
+from pymongo.errors import PyMongoError
 
 import errors
 import inconnu
 import services
 import ui
 from ctx import AppCtx
-from models import HeaderSubdoc, RPPost, VChar
+from models import HeaderSubdoc, RolepostState, RPPost, VChar
 from services.haven import haven
 from services.webhooks import UNKNOWN_WEBHOOK
 from utils import get_avatar, re_paginate
@@ -26,9 +28,15 @@ if TYPE_CHECKING:
 __HELP_URL = docs_url("premium/roleposting")
 POST_MENTIONS = discord.AllowedMentions(everyone=False, roles=False, users=True)
 
+# Modal custom IDs, followed by the RolepostState's or RPPost's ID, so a
+# submission after a restart can rebuild its modal
+NEW_POST_PREFIX = "rolepost:"
+EDIT_POST_PREFIX = "rolepost-edit:"
+
 
 class PostModal(discord.ui.Modal):
-    """A modal for getting post details."""
+    """A modal for getting post details. New posts keep their settings in a
+    RolepostState (rebuilt from one with state=), saved once the modal opens."""
 
     SECTIONS = 2
 
@@ -37,20 +45,36 @@ class PostModal(discord.ui.Modal):
         self.bot = bot  # Used for webhook management
         self.post_to_edit = kwargs.pop("rp_post", None)
         self.message = kwargs.pop("message", None)
-        self.mentions = " ".join(pull_mentions(kwargs.pop("mentions", "")))
-        self.show_header = kwargs.pop("show_header", True)
+        mentions = " ".join(pull_mentions(kwargs.pop("mentions", "")))
+        show_header = kwargs.pop("show_header", True)
+        header_params = {
+            param: kwargs.pop(param, None)
+            for param in ("blush", "location", "merits", "flaws", "temp", "hunger")
+        }
+        state: RolepostState | None = kwargs.pop("state", None)
 
+        self.state: RolepostState | None = None
         if self.post_to_edit is None:
-            header_params = {
-                param: kwargs.pop(param, None)
-                for param in ("blush", "location", "merits", "flaws", "temp", "hunger")
-            }
-            self.header = HeaderSubdoc.create(character, **header_params)
+            if state is None:
+                state = RolepostState(
+                    id=PydanticObjectId(),
+                    header=HeaderSubdoc.create(character, **header_params),
+                    mentions=mentions,
+                    show_header=show_header,
+                )
+            self.state = state
+            self.header = state.header
+            self.mentions = state.mentions
+            self.show_header = state.show_header
+            kwargs["custom_id"] = f"{NEW_POST_PREFIX}{state.id}"
             starting_value = ""
             starting_title = ""
             starting_tags = ""
         else:
             self.header = self.post_to_edit.header
+            self.mentions = ""
+            self.show_header = True
+            kwargs["custom_id"] = f"{EDIT_POST_PREFIX}{self.post_to_edit.id}"
             starting_value = self.post_to_edit.content
             starting_title = self.post_to_edit.title
             starting_tags = "; ".join(self.post_to_edit.tags)
@@ -58,8 +82,10 @@ class PostModal(discord.ui.Modal):
         # Populate the modal
         post_len = 2000 if self.post_to_edit else 4000
         super().__init__(*args, **kwargs)
+        # Fixed custom IDs, which submissions use to fill a rebuilt modal
         self.add_item(
             discord.ui.InputText(
+                custom_id="message",
                 label="Message",
                 placeholder="Enter your post here.",
                 value=starting_value,
@@ -69,9 +95,10 @@ class PostModal(discord.ui.Modal):
             )
         )
         if self.post_to_edit is None:
-            for _ in range(PostModal.SECTIONS - 1):
+            for section in range(1, PostModal.SECTIONS):
                 self.add_item(
                     discord.ui.InputText(
+                        custom_id=f"message-{section}",
                         label="Message (cont)",
                         placeholder="Use if your post is too long to fit the first textbox.",
                         value=starting_value,
@@ -82,6 +109,7 @@ class PostModal(discord.ui.Modal):
                 )
         self.add_item(
             discord.ui.InputText(
+                custom_id="title",
                 label="Bookmark title",
                 placeholder="(Optional) A title for easy bookmarking",
                 value=starting_title,
@@ -92,6 +120,7 @@ class PostModal(discord.ui.Modal):
         )
         self.add_item(
             discord.ui.InputText(
+                custom_id="tags",
                 label="Tags",
                 placeholder="(Optional) Separate with ;",
                 value=starting_tags,
@@ -217,6 +246,28 @@ class PostModal(discord.ui.Modal):
             await self._send_rp_post(interaction, contents)
         finally:
             await ack
+        await self.forget_state()
+
+    async def save_state(self):
+        """Save a new post's settings, so a submission after a restart can
+        still post. A failure only costs that."""
+        if self.state is None:
+            return
+        try:
+            await self.state.insert()
+            logger.debug("Saved {}'s Rolepost state", self.character.name)
+        except PyMongoError:
+            logger.exception("Couldn't save Rolepost state {}", self.state.id)
+
+    async def forget_state(self):
+        """Delete a new post's saved settings, now that it's posted. Ones left
+        behind expire."""
+        if self.state is None:
+            return
+        try:
+            await self.state.delete()
+        except PyMongoError:
+            logger.exception("Couldn't delete Rolepost state {}", self.state.id)
 
     async def _send_rp_post(self, interaction: discord.Interaction, contents: list[str]):
         """Send the Rolepost's messages and register them."""
@@ -342,6 +393,7 @@ async def create_post(ctx: AppCtx, character: VChar, **kwargs: Any):
     if ctx.bot.can_webhook(ctx.channel):
         modal = PostModal(character, ctx.bot, title=f"{character.name}'s Post", **kwargs)
         await ctx.send_modal(modal)
+        await modal.save_state()
     else:
         await ui.embeds.error(
             ctx,

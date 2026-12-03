@@ -11,13 +11,20 @@ import aiohttp
 import discord
 import pytest
 from beanie import PydanticObjectId
+from pymongo.errors import PyMongoError
 
 import errors
 import services
 from bot import InconnuBot
 from ctx import AppCtx
-from inconnu.roleplay.post import PostModal, create_post, edit_post
-from models import HeaderSubdoc, RPPost, VChar
+from inconnu.roleplay.post import (
+    EDIT_POST_PREFIX,
+    NEW_POST_PREFIX,
+    PostModal,
+    create_post,
+    edit_post,
+)
+from models import HeaderSubdoc, RolepostState, RPPost, VChar
 from services.webhooks import UNKNOWN_WEBHOOK, ChannelWebhook
 from tests.characters import gen_char
 from tests.inconnu.roleplay.conftest import USER_ID, MockCtx, MockShowError, PostFactory
@@ -427,6 +434,7 @@ async def test_new_post_error_waits_for_ack(
     acknowledged.set()
     with pytest.raises(errors.WebhookError):
         await post
+    posting_modal.forget_state.assert_not_awaited()  # Restorable for a retry
 
 
 async def test_new_post_only_pings_users(
@@ -550,6 +558,7 @@ async def test_new_post_saves_records(
 
     assert record.insert.await_count == 2
     assert record.id_chain == [1, 2]
+    posting_modal.forget_state.assert_awaited_once()
 
 
 async def test_new_post_chain_covers_header_and_mentions(
@@ -872,6 +881,53 @@ async def test_new_modal_fields():
     assert modal.header.location == "Elysium"
     assert modal.mentions == "<@1>"
     assert modal.show_header is False
+    assert modal.state is not None
+    assert modal.state.header is modal.header
+    assert modal.custom_id == f"{NEW_POST_PREFIX}{modal.state.id}"
+
+
+async def test_modal_from_state():
+    """A modal rebuilt from saved settings uses them, not the character's
+    current header."""
+    vamp = saved_vampire()
+    header = HeaderSubdoc.create(
+        vamp, blush=None, location="Elysium", merits=None, flaws=None, temp=None, hunger=None
+    )
+    state = RolepostState(id=PydanticObjectId(), header=header, mentions="<@1>")
+
+    modal = PostModal(vamp, MagicMock(spec=InconnuBot), title="Post", state=state)
+
+    assert modal.state is state
+    assert modal.header.location == "Elysium"
+    assert modal.mentions == "<@1>"
+    assert modal.custom_id == f"{NEW_POST_PREFIX}{state.id}"
+
+
+async def test_modal_state_saved_and_forgotten():
+    """A new post's settings are saved, then deleted once it's posted."""
+    modal = PostModal(saved_vampire(), MagicMock(spec=InconnuBot), title="Post")
+    assert modal.state is not None
+
+    await modal.save_state()
+    assert await RolepostState.get(modal.state.id) is not None
+
+    await modal.forget_state()
+    assert await RolepostState.get(modal.state.id) is None
+
+
+@pytest.mark.parametrize("method,action", [("save_state", "insert"), ("forget_state", "delete")])
+async def test_modal_state_failure_logged(method: str, action: str):
+    """Failing to save or delete the settings is only logged; the post doesn't
+    depend on them."""
+    modal = PostModal(saved_vampire(), MagicMock(spec=InconnuBot), title="Post")
+
+    with (
+        patch.object(RolepostState, action, AsyncMock(side_effect=PyMongoError("Down"))),
+        patch("inconnu.roleplay.post.logger") as logger,
+    ):
+        await getattr(modal, method)()
+
+    logger.exception.assert_called_once()
 
 
 async def test_edit_modal_fields(make_post: PostFactory):
@@ -893,6 +949,8 @@ async def test_edit_modal_fields(make_post: PostFactory):
     assert modal.children[1].value == "A title"
     assert modal.children[2].value == "one; two"
     assert modal.header is post.header
+    assert modal.state is None
+    assert modal.custom_id == f"{EDIT_POST_PREFIX}{post.id}"
 
 
 # Test create_post
@@ -910,6 +968,8 @@ async def test_create_post_opens_modal(rp_ctx: MockCtx):
     assert isinstance(modal, PostModal)
     assert modal.title == f"{vamp.name}'s Post"
     assert modal.mentions == "<@1>"
+    assert modal.state is not None
+    assert await RolepostState.get(modal.state.id) is not None
 
 
 @pytest.mark.parametrize(

@@ -35,6 +35,73 @@ def mock_bot() -> MockBot:
     return bot
 
 
+# Interactions
+
+
+@pytest.mark.parametrize(
+    "roll,rolepost,unclaimed,registered,expired,commands",
+    [
+        (True, False, True, True, False, False),
+        (False, True, False, True, False, False),
+        (False, False, True, True, True, False),
+        (False, False, True, False, False, False),
+        (False, False, False, True, False, True),
+    ],
+)
+async def test_on_interaction(
+    mock_bot: MockBot,
+    roll: bool,
+    rolepost: bool,
+    unclaimed: bool,
+    registered: bool,
+    expired: bool,
+    commands: bool,
+):
+    """Roll presses and Rolepost submissions nothing took are restored, and
+    other unclaimed presses expire once the persistent views are registered.
+    Everything else goes to the commands."""
+    mock_bot.persistent_views_added = registered
+    inter = MagicMock(spec=discord.Interaction)
+
+    with (
+        patch.object(services.emojis, "loaded", True),
+        patch.object(
+            bot_module.restore, "handle_orphan", new_callable=AsyncMock, return_value=roll
+        ),
+        patch.object(
+            bot_module.rolepost_restore,
+            "handle_orphan",
+            new_callable=AsyncMock,
+            return_value=rolepost,
+        ),
+        patch.object(bot_module.expired, "unclaimed", return_value=unclaimed),
+        patch.object(bot_module.expired, "expire", new_callable=AsyncMock) as mock_expire,
+    ):
+        await InconnuBot.on_interaction(mock_bot, inter)
+
+    assert mock_expire.await_count == int(expired)
+    assert mock_bot.process_application_commands.await_count == int(commands)
+
+
+# Closing
+
+
+@pytest.mark.parametrize("closed", [False, True])
+async def test_close_ends_views(mock_bot: MockBot, closed: bool):
+    """Closing ends live views first, while requests still work, but only
+    once."""
+    mock_bot.is_closed.return_value = closed
+
+    with (
+        patch.object(bot_module.shutdown, "end_views", new_callable=AsyncMock) as mock_end,
+        patch.object(discord.AutoShardedBot, "close", new_callable=AsyncMock) as mock_close,
+    ):
+        await InconnuBot.close(mock_bot)
+
+    assert mock_end.await_count == int(not closed)
+    mock_close.assert_awaited_once()
+
+
 # Cog loading
 
 

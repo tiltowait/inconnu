@@ -15,7 +15,7 @@ async def post_update(
     character: VChar | None,
     title: str,
     message: str,
-    msg: discord.Message | None = None,
+    msg: discord.Message | discord.PartialMessage | None = None,
     color: discord.Color | int | None = None,
     embed: discord.Embed | None = None,
 ) -> discord.Message | None:

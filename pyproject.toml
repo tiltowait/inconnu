@@ -57,6 +57,8 @@ asyncio_default_fixture_loop_scope = "function"
 filterwarnings = [
     "ignore:'asyncio.iscoroutinefunction' is deprecated:DeprecationWarning:discord",
     "ignore:alru_cache detected event loop change:async_lru.AlruCacheLoopResetWarning",
+    # mongomock's TTL index support
+    "ignore:datetime.datetime.utcnow:DeprecationWarning:mongomock",
 ]
 
 [build-system]

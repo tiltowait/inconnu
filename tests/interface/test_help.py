@@ -1,5 +1,6 @@
 """Tests for interface/help.py's generated help pages and persistent menu."""
 
+import sys
 from collections.abc import Generator
 from typing import cast
 from unittest.mock import AsyncMock, MagicMock, PropertyMock, patch
@@ -210,3 +211,20 @@ async def test_view_links_section_docs(help_cog: Help):
     assert links(HelpView(help_cog, "Gameplay"))[:2] == [("Rolls", 1), ("Gameplay Shortcuts", 1)]
     assert [row for _, row in links(HelpView(help_cog, "Gameplay"))[2:]] == [2, 2, 2]
     assert [row for _, row in links(HelpView(help_cog))] == [2, 2, 2]
+
+
+async def test_menu_registers_on_connect_once():
+    """The menu registers on connect, before presses can arrive, and only once,
+    though every shard connects."""
+    bot = InconnuBot(intents=discord.Intents.none())
+    help_cog = cast(Help, bot.get_cog("Help"))
+
+    with patch.object(InconnuBot, "add_view", autospec=True) as add_view:
+        await help_cog.on_connect()
+        await help_cog.on_connect()
+
+    add_view.assert_called_once()
+    # A new bot re-executes interface.help, so its HelpView is another copy
+    view_type = sys.modules[type(help_cog).__module__].HelpView
+    assert isinstance(add_view.call_args.args[1], view_type)
+    assert bot.persistent_views_added

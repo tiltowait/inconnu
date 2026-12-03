@@ -14,10 +14,13 @@ import inconnu
 import services
 from config import settings
 from ctx import AppCtx, Channel
+from inconnu.roleplay import restore as rolepost_restore
+from inconnu.vr import restore
 from models import RPPost, VChar
 from services import WebhookCache
 from services.lockdown import LOCKDOWN_DELAY, Lockdown, LockdownReason
 from services.webhooks import UNKNOWN_WEBHOOK, ChannelWebhook, webhook_home
+from ui import expired, shutdown
 
 # Seconds between supporter sync attempts
 SUPPORTER_SYNC_RETRIES = (60, 300, 900)
@@ -234,10 +237,30 @@ class InconnuBot(discord.AutoShardedBot):
 
     # Events
 
+    async def close(self):
+        """End live views before disconnecting, while requests still work."""
+        if not self.is_closed():
+            await shutdown.end_views(self)
+        await super().close()
+
     async def on_interaction(self, interaction: discord.Interaction):
-        """Check whether the bot is ready before allowing the interaction to go through."""
+        """Check whether the bot is ready before allowing the interaction to go
+        through. Presses on rolls and Rolepost submissions from before a
+        restart rebuild their view or modal; presses on other components
+        nothing listens to have expired."""
         if not services.emojis.loaded:
             await services.emojis.load(self)
+        if await restore.handle_orphan(interaction):
+            return
+        if await rolepost_restore.handle_orphan(interaction):
+            return
+        if expired.unclaimed(interaction):
+            # Never expire the persistent help menu. It registers on connect,
+            # before presses can arrive, so this only guards against that
+            # changing.
+            if self.persistent_views_added:
+                await expired.expire(interaction)
+            return
         await self.process_application_commands(interaction)
 
     async def on_connect(self):

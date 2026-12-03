@@ -4,64 +4,80 @@ import asyncio
 import contextlib
 import re
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
-from enum import Enum, auto
-from typing import cast
+from datetime import UTC, datetime
+from typing import Self, cast
 
 import discord
+from beanie import PydanticObjectId
 from discord.ui import Button
 from loguru import logger
+from pymongo.errors import PyMongoError
 
 import inconnu
 import services
-from constants import Theme
 from ctx import AppCtx, AppInteraction, AppInvocation
 from inconnu.character.impairment import impairment_reminder, incapacitation_reminder
 from inconnu.roll import Roll, Strategy
 from inconnu.vr import dicemoji
-from models import IMPAIRMENT_DICE, ImpairmentCategory, RollCategory, VChar
+from models import IMPAIRMENT_DICE, ImpairmentCategory, RollCategory, RollDisplayState, VChar
 from models.pool import pool_traits
+from models.rolldisplaystate import ROLL_DISPLAY_TIMEOUT, MessageRef, Surge
 from ui.views.ephemeralsafeview import EphemeralSafeView
 from utils import get_avatar, get_message
 from utils.urls import web_asset
 
 type RerollListener = Callable[[AppInteraction, VChar | None, Roll], Awaitable[None]]
 type TimeoutHandler = Callable[[Roll], Awaitable[None]]
+type AnyMessage = discord.Message | discord.PartialMessage
 
+CUSTOM_ID_PREFIX = "roll:"
 PRIMARY = discord.ButtonStyle.primary
 SECONDARY = discord.ButtonStyle.secondary
 DANGER = discord.ButtonStyle.danger
 
 
-class _Surge(Enum):
-    """When the Blood Surge was used, if at all."""
-
-    UNUSED = auto()
-    BEFORE_REROLL = auto()
-    AFTER_REROLL = auto()
-
-
-@dataclass
-class _ButtonState:
-    """The owner's progress through the roll's buttons."""
-
-    strategy: Strategy | None = None
-    wp_marked: bool = False
-    surge: _Surge = _Surge.UNUSED
-    surge_reroll: bool = False  # Whether the surge's Rouse check rerolled a failure
-    timed_out: bool = False
-
-    @property
-    def rerolled(self) -> bool:
-        """Whether a Willpower reroll has been made."""
-        return self.strategy is not None
-
-
 class RollDisplay(EphemeralSafeView):
-    """Display and manipulate roll outcomes. Provides buttons for rerolls, WP, and Rouse."""
+    """Display and manipulate roll outcomes. Provides buttons for rerolls, WP, and Rouse.
+
+    The view renders a RollDisplayState, which it saves after every press, so
+    a restart can rebuild it (see restore.py). Buttons are named after the
+    roll's ID for the same reason."""
 
     def __init__(
         self,
+        state: RollDisplayState,
+        *,
+        guild: discord.Guild | None,
+        owner: discord.Member | discord.User,
+        character: VChar | None,
+        listener: RerollListener | None = None,
+        timeout_handler: TimeoutHandler | None = None,
+        outcome: Roll | None = None,
+    ):
+        """Show a roll from its state. The owner and character are the
+        state's, already looked up. A new roll passes its outcome, which
+        listeners may hold."""
+        super().__init__(timeout=ROLL_DISPLAY_TIMEOUT)
+        if state.id is None:
+            raise ValueError("The state needs the roll's ID")
+        self.state = state
+        self.outcome = outcome or Roll.from_state(state.id, state.roll)
+        self.guild = guild
+        self.owner = owner
+        self.character = character
+        self.listener = listener
+        self.timeout_handler = timeout_handler
+        self.ctx: AppCtx | None = None  # New rolls only; display() needs it
+        self.public_message: AnyMessage | None = None  # Guild rolls only
+        self.redacted_message: discord.PartialMessage | None = None  # Hidden rolls only
+        self.report_message: AnyMessage | None = None
+
+        self._render_buttons()
+        self._stop_if_done()
+
+    @classmethod
+    def new(
+        cls,
         ctx: AppCtx,
         outcome: Roll,
         comment: str | None,
@@ -72,60 +88,97 @@ class RollDisplay(EphemeralSafeView):
         *,
         impairment_category: ImpairmentCategory | None = None,
         hide_dice=False,
-    ):
-        super().__init__(timeout=600)
-        self.ctx = ctx
-        self.outcome = outcome
-        self.original_outcome = f"{outcome.main_takeaway} ({outcome.total_successes})"
-        self._comment = comment
-        self.character = character
-        self.owner = owner
-        self.listener = listener
-        self.timeout_handler = timeout
-        self.impairment_category = impairment_category
-        self.hide_dice = hide_dice
-        self.redacted_message: discord.PartialMessage | None = None  # Hidden rolls only
-        self.report_message: discord.Message | None = None
-        self.public_message: discord.Message | None = None  # Guild rolls only
-        self.state = _ButtonState()
-        self.use_emoji = True  # Looked up when displayed
-        self.theme = Theme.STANDARD  # Looked up when displayed
-        self.auto_impairment = False  # Looked up when displayed
+        hunt=False,
+    ) -> Self:
+        """Prepare a new roll for display()."""
+        state = RollDisplayState(
+            id=PydanticObjectId(outcome.id),
+            roll=outcome.to_state(),
+            original_outcome=f"{outcome.main_takeaway} ({outcome.total_successes})",
+            comment=comment,
+            impairment_category=impairment_category,
+            hide_dice=hide_dice,
+            hunt=hunt,
+            guild=ctx.guild.id if ctx.guild is not None else None,
+            owner=owner.id,
+            roller=ctx.user.id,
+            character=character.id if character is not None else None,
+        )
+        view = cls(
+            state,
+            guild=ctx.guild,
+            owner=owner,
+            character=character,
+            listener=listener,
+            timeout_handler=timeout,
+            outcome=outcome,
+        )
+        view.ctx = ctx
+        view.state.icon = view._current_icon()
+        return view
 
-        self._render_buttons()
+    @property
+    def hide_dice(self) -> bool:
+        """Whether others see only the outcome."""
+        return self.state.hide_dice
 
     async def display(self):
         """Send the roll."""
-        self.use_emoji = await services.settings.can_emoji(self.ctx)
-        if self.use_emoji:
-            self.theme = await services.settings.theme(self.ctx)
+        if self.ctx is None:
+            raise RuntimeError("Only new rolls can be displayed")
+        ctx = self.ctx
+
+        self.state.use_emoji = await services.settings.can_emoji(ctx)
+        if self.state.use_emoji:
+            self.state.theme = await services.settings.theme(ctx)
         if self.character is not None:
             # Only needed to word the Impairment reminder, which requires a character
-            self.auto_impairment = await services.settings.auto_impairment(self.ctx)
+            self.state.auto_impairment = await services.settings.auto_impairment(ctx)
         if self.hide_dice:
             # Everyone sees the redacted roll. The roller privately gets the
             # full roll and the buttons.
-            public = await self.ctx.respond(embed=self.redacted_embed)
-            self.message = await self.ctx.respond(embed=self.full_embed, view=self, ephemeral=True)
+            public = await ctx.respond(embed=self.redacted_embed)
+            self.message = await ctx.respond(embed=self.full_embed, view=self, ephemeral=True)
         else:
-            public = await self.ctx.respond(embed=self.full_embed, view=self)
+            public = await ctx.respond(embed=self.full_embed, view=self)
             self.message = public
 
         # Logging the message ID lets the roll be toggled for statistics
         # purposes. DM rolls aren't tracked, so they don't need it.
         message_id = None
-        if self.ctx.guild is not None:
-            self.public_message = await get_message(public)
-            message_id = self.public_message.id
+        if ctx.guild is not None:
+            public_message = await get_message(public)
+            self.public_message = public_message
+            message_id = public_message.id
+            self.state.public = MessageRef(channel=public_message.channel.id, message=message_id)
             if self.hide_dice:
                 # Edited through the channel, because the command's token
                 # expires after 15 minutes, but presses keep the buttons alive
                 # Hidden rolls are guild-only; threads and voice channels have
                 # the same method
-                channel = cast(discord.TextChannel, self.public_message.channel)
+                channel = cast(discord.TextChannel, public_message.channel)
                 self.redacted_message = channel.get_partial_message(message_id)
-                await self._report(self.public_message)
-        await self._log_roll(self.ctx, message_id)
+                await self._report(ctx, public_message)
+        await self._save()
+        await self._log_roll(ctx, message_id)
+
+    def restore_messages(self, client: discord.Client):
+        """Refer to a rebuilt roll's other messages by their IDs."""
+        if (ref := self.state.public) is not None:
+            channel = client.get_partial_messageable(ref.channel)
+            self.public_message = channel.get_partial_message(ref.message)
+            if self.hide_dice:
+                self.redacted_message = self.public_message
+        if (ref := self.state.report) is not None:
+            channel = client.get_partial_messageable(ref.channel)
+            self.report_message = channel.get_partial_message(ref.message)
+
+    def button(self, custom_id: str) -> Button | None:
+        """The shown button with the given custom ID, if any."""
+        for child in self.children:
+            if isinstance(child, Button) and child.custom_id == custom_id:
+                return child
+        return None
 
     # Button actions
 
@@ -147,8 +200,12 @@ class RollDisplay(EphemeralSafeView):
 
     async def mark_wp(self, interaction: AppInteraction):
         """Mark Superficial Willpower damage for the reroll."""
-        self.state.wp_marked = True
-        await self._update(interaction)
+
+        def mark():
+            """Mark the button."""
+            self.state.buttons.wp_marked = True
+
+        await self._apply(interaction, mark)
 
         if self.character is not None:
             self.character.set_superficial_wp(self.character.superficial_wp + 1)
@@ -181,9 +238,14 @@ class RollDisplay(EphemeralSafeView):
 
     async def _reroll(self, interaction: AppInteraction, strategy: Strategy):
         """Reroll the outcome with the given strategy."""
-        self.outcome.reroll(strategy.value)
-        self.state.strategy = strategy
-        await self._update(interaction)
+
+        def reroll():
+            """Reroll the dice."""
+            self.outcome.reroll(strategy.value)
+            self.state.roll = self.outcome.to_state()
+            self.state.buttons.strategy = strategy
+
+        await self._apply(interaction, reroll)
         await self._log_roll(interaction, None)
 
         if self.listener:
@@ -195,27 +257,33 @@ class RollDisplay(EphemeralSafeView):
             # Surge buttons only appear for characters
             return
 
-        if self.state.rerolled:
-            self.state.surge = _Surge.AFTER_REROLL
-        else:
-            self.state.surge = _Surge.BEFORE_REROLL
-        self.state.surge_reroll = reroll
-        self.character.log.surges += 1  # perform_rouse() saves it
-        await self._update(interaction)
+        character = self.character
+        buttons = self.state.buttons
+
+        def surge():
+            """Mark the surge used."""
+            buttons.surge = Surge.AFTER_REROLL if buttons.rerolled else Surge.BEFORE_REROLL
+            buttons.surge_reroll = reroll
+
+        await self._apply(interaction, surge)
+        character.log.surges += 1  # perform_rouse() saves it
         await inconnu.misc.perform_rouse(
-            interaction, self.character, 1, "Surge", reroll, ephemeral=self.hide_dice
+            interaction, character, 1, "Surge", reroll, ephemeral=self.hide_dice
         )
 
-    async def _report(self, public: discord.Message):
+    async def _report(self, ctx: AppCtx, public: discord.Message):
         """Send a hidden roll's full outcome to the update channel, if the
         guild has one, so the ST can see the dice."""
-        self.report_message = await services.post_update(
-            ctx=self.ctx,
+        report = await services.post_update(
+            ctx=ctx,
             character=self.character,
             title="Hidden roll",
             message=f"Hidden roll: {public.jump_url}",
             embed=self.full_embed,
         )
+        self.report_message = report
+        if report is not None:
+            self.state.report = MessageRef(channel=report.channel.id, message=report.id)
 
     async def _update_copies(self):
         """Bring a hidden roll's public message and update channel report up to
@@ -227,11 +295,34 @@ class RollDisplay(EphemeralSafeView):
             with contextlib.suppress(discord.NotFound, discord.Forbidden):
                 await self.report_message.edit(embed=self.full_embed)
 
-    async def _update(self, interaction: AppInteraction):
-        """Redraw the buttons and embed, and bring the roll's copies up to date."""
+    async def _apply(self, interaction: AppInteraction, change: Callable[[], None]):
+        """Change the state and show it, then save it and bring the roll's
+        copies up to date. If showing it fails, the change is undone, so the
+        state always matches what the user sees. A failed save is only logged,
+        since the user already sees the change."""
+        snapshot = self.state.model_copy(deep=True)
+        change()
         self._render_buttons()
-        await interaction.response.edit_message(embed=self.full_embed, view=self)
+        try:
+            await interaction.response.edit_message(embed=self.full_embed, view=self)
+        except Exception:
+            self.state = snapshot
+            self.outcome = Roll.from_state(self.outcome.id, snapshot.roll)
+            self._render_buttons()
+            raise
+
+        self._stop_if_done()
+        await self._save()
         await self._update_copies()
+
+    async def _save(self):
+        """Save the state, logging failure. Saving counts as a press for the
+        state's expiry."""
+        self.state.last_pressed = datetime.now(UTC)
+        try:
+            await self.state.save()
+        except PyMongoError:
+            logger.exception("Couldn't save roll {}; it won't survive a restart", self.state.id)
 
     async def _log_roll(self, source: AppInvocation, message_id: int | None):
         """Log the roll for statistics. Rerolls are logged without a message ID."""
@@ -257,7 +348,9 @@ class RollDisplay(EphemeralSafeView):
         """Only the roll's owner and the user who made the roll may press its
         buttons. They differ when a Storyteller rolls for a player, and a hidden
         roll's buttons are only shown to the user who made it."""
-        return interaction.user in (self.owner, self.ctx.user)
+        if interaction.user is None:
+            return False
+        return interaction.user.id in (self.state.owner, self.state.roller)
 
     async def on_check_failure(self, interaction: discord.Interaction):
         """Tell the presser the buttons aren't theirs."""
@@ -267,8 +360,9 @@ class RollDisplay(EphemeralSafeView):
 
     async def on_timeout(self):
         """Disable the buttons and inform the timeout handler."""
-        self.state.timed_out = True
+        self.state.buttons.timed_out = True
         self._render_buttons()
+        self._stop_if_done()
 
         if self.message is not None:
             try:
@@ -287,20 +381,23 @@ class RollDisplay(EphemeralSafeView):
         """Rebuild the buttons from the current state."""
         self.clear_items()
         for button in self._buttons():
-            if self.state.timed_out:
+            if self.state.buttons.timed_out:
                 button.disabled = True
             self.add_item(button)
 
+    def _stop_if_done(self):
+        """Stop listening if nothing can be pressed. Not before a press is
+        shown, since a failed response undoes it."""
         if all(child.disabled for child in self.children):  # type: ignore[attr-defined]
-            # Nothing can be pressed, so we don't need to listen
             self.stop()
 
     def _buttons(self) -> list[Button]:
         """The buttons for the current state."""
-        if not self.state.rerolled:
+        state = self.state.buttons
+        if not state.rerolled:
             buttons = self._reroll_buttons()
             if self.surging:
-                used = self.state.surge != _Surge.UNUSED
+                used = state.surge != Surge.UNUSED
                 buttons.extend(self._surge_buttons(used, row=1))
             return buttons
 
@@ -308,12 +405,11 @@ class RollDisplay(EphemeralSafeView):
             # Without a character, there's nothing to do after a reroll
             return self._reroll_buttons()
 
-        marked = self.state.wp_marked
-        buttons = [
-            self._button("Mark WP Use", SECONDARY if marked else PRIMARY, marked, self.mark_wp)
-        ]
-        if self.surging and self.state.surge != _Surge.BEFORE_REROLL:
-            used = self.state.surge == _Surge.AFTER_REROLL
+        marked = state.wp_marked
+        style = SECONDARY if marked else PRIMARY
+        buttons = [self._button("Mark WP Use", "wp", style, marked, self.mark_wp)]
+        if self.surging and state.surge != Surge.BEFORE_REROLL:
+            used = state.surge == Surge.AFTER_REROLL
             buttons.extend(self._surge_buttons(used))
         return buttons
 
@@ -322,7 +418,7 @@ class RollDisplay(EphemeralSafeView):
         if not self.outcome.can_reroll:
             # None of the supplied Traits are Attributes. (This never fires if
             # no Traits are given.)
-            return [self._button("WP Unavailable (p.158)", SECONDARY, True)]
+            return [self._button("WP Unavailable (p.158)", "unavailable", SECONDARY, True)]
 
         strategies = [
             (
@@ -352,32 +448,38 @@ class RollDisplay(EphemeralSafeView):
         ]
 
         buttons = []
+        state = self.state.buttons
         for label, strategy, available, callback in strategies:
-            if self.state.rerolled:
-                style = SECONDARY if strategy == self.state.strategy else PRIMARY
-                buttons.append(self._button(label, style, True, callback))
+            if state.rerolled:
+                style = SECONDARY if strategy == state.strategy else PRIMARY
+                buttons.append(self._button(label, strategy, style, True, callback))
             else:
-                buttons.append(self._button(label, PRIMARY, not available, callback))
+                buttons.append(self._button(label, strategy, PRIMARY, not available, callback))
         return buttons
 
     def _surge_buttons(self, used: bool, row: int | None = None) -> list[Button]:
         """The Rouse buttons for a Blood Surge."""
         style = SECONDARY if used else DANGER
         return [
-            self._button("Rouse", style, used, self.rouse, row),
-            self._button("Rouse w/ Reroll", style, used, self.rouse_with_reroll, row),
+            self._button("Rouse", "rouse", style, used, self.rouse, row),
+            self._button(
+                "Rouse w/ Reroll", "rouse-reroll", style, used, self.rouse_with_reroll, row
+            ),
         ]
 
-    @staticmethod
     def _button(
+        self,
         label: str,
+        action: str,
         style: discord.ButtonStyle,
         disabled: bool,
         callback: Callable[[AppInteraction], Awaitable[None]] | None = None,
         row: int | None = None,
     ) -> Button:
-        """Create a button with the given callback."""
-        button = Button(label=label, style=style, disabled=disabled, row=row)
+        """Create a button with the given callback. Its custom ID names the
+        roll and the action, so a rebuilt view's buttons match the message's."""
+        custom_id = f"{CUSTOM_ID_PREFIX}{self.state.id}:{action}"
+        button = Button(label=label, style=style, disabled=disabled, row=row, custom_id=custom_id)
         if callback is not None:
             button.callback = callback  # type: ignore[method-assign]
         return button
@@ -425,7 +527,7 @@ class RollDisplay(EphemeralSafeView):
             embed.add_field(name="Updates", value=updates, inline=False)
 
         # Impairment notes would also reveal the character's condition
-        footer = self._comment if hidden else self.comment
+        footer = self.state.comment if hidden else self.comment
         if footer is not None:
             embed.set_footer(text=footer)
 
@@ -433,9 +535,10 @@ class RollDisplay(EphemeralSafeView):
 
     def _add_dice_fields(self, embed: discord.Embed):
         """Add the dice, pool size, Hunger, Difficulty, and pool string fields."""
-        if self.outcome.pool <= 30 and self.use_emoji:
-            normalmoji = dicemoji.emojify(self.theme, self.outcome.normal.dice, False)
-            hungermoji = dicemoji.emojify(self.theme, self.outcome.hunger.dice, True)
+        if self.outcome.pool <= 30 and self.state.use_emoji:
+            theme = self.state.theme
+            normalmoji = dicemoji.emojify(theme, self.outcome.normal.dice, False)
+            hungermoji = dicemoji.emojify(theme, self.outcome.hunger.dice, True)
             embed.add_field(
                 name=f"Margin: {self.outcome.margin}",
                 value=f"{normalmoji} {hungermoji}",
@@ -512,10 +615,11 @@ class RollDisplay(EphemeralSafeView):
     @property
     def comment(self) -> str | None:
         """The original comment, plus any impairment note."""
+        comment = self.state.comment
         if self.impairment_note is not None:
-            comment = (self._comment + "\n") if self._comment else ""
-            return comment + self.impairment_note
-        return self._comment
+            prefix = (comment + "\n") if comment else ""
+            return prefix + self.impairment_note
+        return comment
 
     @property
     def impairment_note(self) -> str | None:
@@ -541,22 +645,30 @@ class RollDisplay(EphemeralSafeView):
         if self.outcome.impairment_penalty:
             return None
 
-        return impairment_reminder(self.character, automatic=self.auto_impairment)
+        return impairment_reminder(self.character, automatic=self.state.auto_impairment)
 
     @property
     def impairment_override(self) -> ImpairmentCategory | None:
         """The user's Impairment category, if it changed whether the character's
         Impairment applies to this roll. The user's setting doesn't factor in."""
-        if self.character is None or self.impairment_category is None:
+        category = self.state.impairment_category
+        if self.character is None or category is None:
             return None
 
         impairment = self.character.impairment_state
         detected = impairment.penalizes(RollCategory.from_pool(self.outcome.pool_str))
-        chosen = impairment.penalizes(self.impairment_category.roll_category)
-        return self.impairment_category if detected != chosen else None
+        chosen = impairment.penalizes(category.roll_category)
+        return category if detected != chosen else None
 
     @property
-    def icon(self) -> str | discord.Asset:
+    def icon(self) -> str:
+        """The embed author's icon, as it was when the roll was shown. A rebuilt
+        roll may only have a partial guild, without its icon."""
+        if self.state.icon is None:
+            return self._current_icon()
+        return self.state.icon
+
+    def _current_icon(self) -> str:
         """
         The embed author's icon. Normally, this is the roller's avatar.
 
@@ -569,9 +681,9 @@ class RollDisplay(EphemeralSafeView):
         Character profile images aren't used, because they're unreadable at
         author-icon size.
         """
-        if self.character is not None and not self.character.is_pc and self.ctx.guild is not None:
-            return self.ctx.guild.icon or ""
-        return get_avatar(self.owner)
+        if self.character is not None and not self.character.is_pc and self.guild is not None:
+            return str(self.guild.icon or "")
+        return str(get_avatar(self.owner))
 
     @property
     def thumbnail_url(self) -> str:
@@ -594,20 +706,22 @@ class RollDisplay(EphemeralSafeView):
         """The roll's Surge, reroll, and Willpower status, one line each, if
         any apply. What hasn't been done yet is bolded."""
         lines = []
+        state = self.state.buttons
         if self.surging:
-            if self.state.surge == _Surge.UNUSED:
+            if state.surge == Surge.UNUSED:
                 status = "**No Rouse**"
-            elif self.state.surge_reroll:
+            elif state.surge_reroll:
                 status = "Rouse Made w/ Re-roll"
             else:
                 status = "Rouse Made"
             lines.append(f"`Surge:` {status}")
 
-        if self.state.rerolled:
-            lines.append(f"`Reroll:` {self.outcome.descriptor} from `{self.original_outcome}`")
+        if state.rerolled:
+            original = self.state.original_outcome
+            lines.append(f"`Reroll:` {self.outcome.descriptor} from `{original}`")
             if self.character is not None:
                 # Only characters have Willpower to mark
-                lines.append("`WP:` Marked" if self.state.wp_marked else "`WP:` **Not Marked**")
+                lines.append("`WP:` Marked" if state.wp_marked else "`WP:` **Not Marked**")
 
         return "\n".join(lines) or None
 

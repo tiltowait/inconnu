@@ -255,9 +255,10 @@ class InconnuBot(discord.AutoShardedBot):
         if await rolepost_restore.handle_orphan(interaction):
             return
         if expired.unclaimed(interaction):
-            # Persistent views (the help menu) register on ready, so presses
-            # before then are left alone
-            if self.is_ready():
+            # Never expire the persistent help menu. It registers on connect,
+            # before presses can arrive, so this only guards against that
+            # changing.
+            if self.persistent_views_added:
                 await expired.expire(interaction)
             return
         await self.process_application_commands(interaction)

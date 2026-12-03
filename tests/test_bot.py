@@ -39,7 +39,7 @@ def mock_bot() -> MockBot:
 
 
 @pytest.mark.parametrize(
-    "roll,rolepost,unclaimed,ready,expired,commands",
+    "roll,rolepost,unclaimed,registered,expired,commands",
     [
         (True, False, True, True, False, False),
         (False, True, False, True, False, False),
@@ -53,14 +53,14 @@ async def test_on_interaction(
     roll: bool,
     rolepost: bool,
     unclaimed: bool,
-    ready: bool,
+    registered: bool,
     expired: bool,
     commands: bool,
 ):
     """Roll presses and Rolepost submissions nothing took are restored, and
-    other unclaimed presses expire once the bot is ready (so its persistent
-    views are registered). Everything else goes to the commands."""
-    mock_bot.is_ready.return_value = ready
+    other unclaimed presses expire once the persistent views are registered.
+    Everything else goes to the commands."""
+    mock_bot.persistent_views_added = registered
     mock_bot.process_application_commands = AsyncMock()
     inter = MagicMock(spec=discord.Interaction)
 

@@ -98,9 +98,10 @@ class Help(commands.Cog):
         super().__init__()
         self.bot = bot
 
-    @commands.Cog.listener("on_ready")
-    async def on_ready(self):
-        """Register the persistent help menu."""
+    @commands.Cog.listener("on_connect")
+    async def on_connect(self):
+        """Register the persistent help menu. On connect, before any press can
+        arrive, so none reaches the bot unclaimed and gets expired."""
         if not self.bot.persistent_views_added:
             self.bot.add_view(HelpView(self))
             self.bot.persistent_views_added = True

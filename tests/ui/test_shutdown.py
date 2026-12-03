@@ -2,11 +2,12 @@
 
 import asyncio
 from collections.abc import Iterator
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import MagicMock, patch
 
 import aiohttp
 import discord
 import pytest
+from discord.state import ConnectionState
 from discord.ui import Button, View
 from discord.ui.view import ViewStore
 
@@ -29,7 +30,6 @@ def mock_view(view_type: type[View] = View, persistent=False) -> MockView:
     """A live view whose timeout handling is recorded."""
     view = MagicMock(spec=view_type)
     view.is_persistent.return_value = persistent
-    view.on_timeout = AsyncMock()
     return view
 
 
@@ -37,8 +37,8 @@ def mock_view(view_type: type[View] = View, persistent=False) -> MockView:
 def client() -> MockClient:
     """A client with a real view store."""
     client = MagicMock(spec=discord.Client)
-    client._connection = MagicMock()
-    client._connection._view_store = ViewStore(MagicMock())
+    client._connection = MagicMock(spec=ConnectionState)
+    client._connection._view_store = ViewStore(client._connection)
     return client
 
 

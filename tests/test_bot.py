@@ -61,7 +61,6 @@ async def test_on_interaction(
     other unclaimed presses expire once the persistent views are registered.
     Everything else goes to the commands."""
     mock_bot.persistent_views_added = registered
-    mock_bot.process_application_commands = AsyncMock()
     inter = MagicMock(spec=discord.Interaction)
 
     with (

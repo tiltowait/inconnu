@@ -136,28 +136,34 @@ async def _user(interaction: AppInteraction, user_id: int) -> discord.Member | d
 async def _press(view: RollDisplay, interaction: AppInteraction):
     """Press the button through the view, as py-cord's dispatch would.
     Responding registers the view for later presses."""
-    custom_id = interaction.custom_id or ""
-    button = view.button(custom_id)
-    if button is None or button.disabled or view.is_finished():
-        # The roll moved on, such as from a simultaneous press. Show where it is.
-        await interaction.response.edit_message(view=view)
-        return
-
     if (message := interaction.message) is not None:
         # The channel API can't edit an ephemeral message (a hidden roll's
         # buttons), so it keeps the interaction, as display() keeps the
         # followup. py-cord never replaces an interaction-backed handle.
         view.message = interaction if message.flags.ephemeral else message
+
+    button = view.button(interaction.custom_id or "")
     try:
-        if await view.interaction_check(interaction):
-            if view.state.hunt and view.listener is None:
-                # Only now, since a view that never registers never times out
-                # to remove the listener
-                view.listener, view.timeout_handler = restore_hunt(
-                    view.outcome, view.state.buttons.rerolled, view.hide_dice
-                )
-            await button.callback(interaction)
-        else:
+        # Checked first, since showing the saved state can turn buttons back
+        # on if a save failed
+        if not await view.interaction_check(interaction):
             await view.on_check_failure(interaction)
+            return
+
+        if view.state.hunt and view.listener is None:
+            # Only now, since a view that never registers never times out to
+            # remove the listener
+            view.listener, view.timeout_handler = restore_hunt(
+                view.outcome, view.state.buttons.rerolled, view.hide_dice
+            )
+
+        if button is None or button.disabled or view.is_finished():
+            # The roll moved on, such as from a simultaneous press. Show where
+            # it is.
+            await interaction.response.edit_message(view=view)
+        else:
+            await button.callback(interaction)
     except Exception as err:
+        if button is None:
+            raise  # Logged by handle_orphan(); on_error needs the item
         await view.on_error(err, button, interaction)

@@ -2339,6 +2339,52 @@ async def test_restored_hunt_refused_press(
     assert not HUNT_LISTENERS
 
 
+async def test_restored_stale_state_refuses_others(
+    ctx: AppCtx, owner: discord.Member, intruder: discord.Member
+):
+    """If a save failed, the saved state is behind the message. Others can't
+    make the rebuilt roll show it, which would turn spent buttons back on."""
+    character = make_char("vampire")
+    screen = await show(make_display(ctx, owner, make_roll([6, 2], [], 2), character=character))
+    before = (await saved(screen)).model_copy(deep=True)
+    await reroll(screen)
+    await before.replace()  # As if the reroll's save had failed
+    await restart(screen)
+    buttons = screen.buttons
+
+    await press_mark_wp(screen, by=intruder)
+
+    assert screen.ephemeral == ["This button doesn't belong to you!"]
+    assert screen.buttons == buttons
+
+
+async def test_restored_hunt_moved_on(ctx: AppCtx, owner: discord.Member):
+    """A rebuilt hunt that only shows where the roll is still listens, so a
+    later reroll into success shows the Slake menu."""
+    character = make_char("vampire", hunger=3)
+    display = make_display(
+        ctx,
+        owner,
+        make_roll([6, 2], [], 2),
+        character=character,
+        listener=partial(MACRO_ROLL.reroll_listener, ephemeral=False),
+        timeout=MACRO_ROLL.remove_hunt_listener,
+        hunt=True,
+    )
+    screen = await show(display)
+    await restart(screen)
+    _, inter = press_interaction(screen, "Re-Roll Failures")
+    inter.custom_id = f"roll:{display.outcome.id}:gone"  # A button the roll no longer has
+
+    await press_restored(screen, inter)
+    assert display.outcome.id in HUNT_LISTENERS
+
+    with patch.object(MACRO_ROLL, "__slake", new_callable=AsyncMock) as mock_slake:
+        await reroll(screen)
+
+    mock_slake.assert_awaited_once_with(ANY, character, None, False)
+
+
 @pytest.mark.parametrize(
     "custom_id,component,live,handled",
     [

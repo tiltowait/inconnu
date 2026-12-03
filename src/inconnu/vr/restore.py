@@ -143,6 +143,7 @@ async def _press(view: RollDisplay, interaction: AppInteraction):
         view.message = interaction if message.flags.ephemeral else message
 
     button = view.button(interaction.custom_id or "")
+    restored_hunt = False
     try:
         # Checked first, since showing the saved state can turn buttons back
         # on if a save failed
@@ -156,6 +157,7 @@ async def _press(view: RollDisplay, interaction: AppInteraction):
             view.listener, view.timeout_handler = restore_hunt(
                 view.outcome, view.state.buttons.rerolled, view.hide_dice
             )
+            restored_hunt = True
 
         if button is None or button.disabled or view.is_finished():
             # The roll moved on, such as from a simultaneous press. Show where
@@ -164,6 +166,17 @@ async def _press(view: RollDisplay, interaction: AppInteraction):
         else:
             await button.callback(interaction)
     except Exception as err:
+        if restored_hunt and not interaction.response.is_done():
+            await _drop_hunt(view)
         if button is None:
             raise  # Logged by handle_orphan(); on_error needs the item
         await view.on_error(err, button, interaction)
+
+
+async def _drop_hunt(view: RollDisplay):
+    """Remove the hunt listener of a view that failed to respond, so never
+    registered to time out and remove it. A simultaneous press on the same
+    view restores it again."""
+    if view.timeout_handler is not None:
+        await view.timeout_handler(view.outcome)
+    view.listener = view.timeout_handler = None

@@ -1152,9 +1152,24 @@ def fake_interaction(screen: Screen, user: discord.Member | discord.User) -> Asy
     inter.guild = ctx.guild
     inter.channel = ctx.channel
     inter.response = AsyncMock(spec=discord.InteractionResponse)
+    inter.response.is_done.return_value = False
+
+    def responded[**P](record: Callable[P, Any]) -> Callable[P, Any]:
+        """The response, after which the interaction has been answered."""
+
+        def respond(*args: P.args, **kwargs: P.kwargs) -> Any:
+            """Show the response and mark the interaction answered."""
+            result = record(*args, **kwargs)
+            inter.response.is_done.return_value = True
+            return result
+
+        return respond
+
     # Button presses edit the message the button is on
-    inter.response.edit_message.side_effect = lambda **kwargs: screen.controls.record(**kwargs)
-    inter.response.send_message.side_effect = screen.record_ephemeral
+    inter.response.edit_message.side_effect = responded(
+        lambda **kwargs: screen.controls.record(**kwargs)
+    )
+    inter.response.send_message.side_effect = responded(screen.record_ephemeral)
     inter.followup = AsyncMock(spec=discord.Webhook)
     inter.followup.send.side_effect = screen.record_ephemeral
     # The original interaction's response is the public message
@@ -2383,6 +2398,29 @@ async def test_restored_hunt_moved_on(ctx: AppCtx, owner: discord.Member):
         await reroll(screen)
 
     mock_slake.assert_awaited_once_with(ANY, character, None, False)
+
+
+async def test_restored_hunt_failed_response(ctx: AppCtx, owner: discord.Member):
+    """A rebuilt hunt whose press fails to respond never registers to time
+    out, so its listener is removed then."""
+    display = make_display(
+        ctx,
+        owner,
+        make_roll([6, 2], [], 2),
+        character=make_char("vampire", hunger=3),
+        listener=partial(MACRO_ROLL.reroll_listener, ephemeral=False),
+        timeout=MACRO_ROLL.remove_hunt_listener,
+        hunt=True,
+    )
+    screen = await show(display)
+    await restart(screen)
+    error = discord.NotFound(MagicMock(spec=aiohttp.ClientResponse, status=404), "Unknown")
+
+    with patch.object(RollDisplay, "on_error", new_callable=AsyncMock) as mock_on_error:
+        await press(screen, "Re-Roll Failures", response_error=error)
+
+    mock_on_error.assert_awaited_once_with(error, ANY, ANY)
+    assert not HUNT_LISTENERS
 
 
 @pytest.mark.parametrize(

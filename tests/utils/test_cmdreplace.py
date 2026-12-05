@@ -10,6 +10,7 @@ from discord.state import ConnectionState
 
 import ui
 from bot import InconnuBot
+from constants import MAX_EMBED_DESCRIPTION_LENGTH, MAX_EMBED_FIELD_LENGTH
 from ctx import AppCtx, AppInteraction
 from tests.mocks import MockMember
 from utils.cmdreplace import cmd_replace_respond
@@ -77,6 +78,23 @@ async def test_embed_commands_mentioned(interaction: AppInteraction, mock_respon
     await cmd_replace_respond(interaction, embed=embed)
 
     assert embed.description == f"See {MENTION}."
+
+
+async def test_embed_mentions_within_limits(interaction: AppInteraction, mock_respond: AsyncMock):
+    """Mentions that would push text past Discord's limits are left as plain
+    commands, rather than clipped."""
+    command = "`/help`"
+    description = "x" * (MAX_EMBED_DESCRIPTION_LENGTH - len(command)) + command
+    value = "x" * (MAX_EMBED_FIELD_LENGTH - len(command)) + command
+    embed = discord.Embed(description=description)
+    embed.add_field(name="Long", value=value)
+    embed.add_field(name="Short", value=f"See {command}.")
+
+    await cmd_replace_respond(interaction, embed=embed)
+
+    assert embed.description == description
+    assert embed.fields[0].value == value
+    assert embed.fields[1].value == f"See {MENTION}."
 
 
 async def test_error_embed_from_interaction(interaction: AppInteraction, mock_respond: AsyncMock):

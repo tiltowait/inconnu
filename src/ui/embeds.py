@@ -1,11 +1,21 @@
 """Custom Discord embed classes and error display utilities."""
 
+from typing import Any
+
 import discord
 
 import constants
 from services.premium import is_supporter
 from utils import cmd_replace_respond, get_avatar
 from utils.urls import profile_url
+
+
+def _clip(text: str, limit: int) -> str:
+    """Truncate the text to the limit, marking the cut with an ellipsis. Errors
+    may quote raw option values, which can be any length."""
+    if len(text) > limit:
+        return text[: limit - 1] + "…"
+    return text
 
 
 class VCharEmbed(discord.Embed):
@@ -39,10 +49,16 @@ class VCharEmbed(discord.Embed):
 class ErrorEmbed(discord.Embed):
     """A customizable error embed that accepts many optional parameters."""
 
-    def __init__(self, author, err: str, *fields, **kwargs):
+    def __init__(
+        self,
+        author: discord.Member | discord.User,
+        err: str | Exception,
+        *fields: tuple[str, str],
+        **kwargs: Any,
+    ):
         super().__init__(
             title=kwargs.get("title", "Error"),
-            description=str(err),
+            description=_clip(str(err), constants.MAX_EMBED_DESCRIPTION_LENGTH),
             color=kwargs.get("color", 0xFF0000),
         )
 
@@ -57,7 +73,8 @@ class ErrorEmbed(discord.Embed):
             else:
                 display_name = character.name
 
-        self.set_author(name=display_name, icon_url=avatar)
+        author_name = _clip(display_name, constants.MAX_EMBED_AUTHOR_LENGTH)
+        self.set_author(name=author_name, icon_url=avatar)
 
         for field in fields:
             name, value = field

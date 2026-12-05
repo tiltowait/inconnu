@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any
 import discord
 from loguru import logger
 
+from constants import MAX_EMBED_DESCRIPTION_LENGTH, MAX_EMBED_FIELD_LENGTH
 from ctx import AppInvocation
 
 if TYPE_CHECKING:
@@ -23,11 +24,21 @@ def mention_commands(bot: InconnuBot, text: str | None) -> str | None:
     return text
 
 
+def _mention_within(bot: InconnuBot, text: str | None, limit: int) -> str | None:
+    """Substitute command mentions unless they'd push the text past the limit.
+    Mentions are longer than the commands, and clipping could cut one in half,
+    so text that wouldn't fit keeps its plain commands."""
+    mentioned = mention_commands(bot, text)
+    if mentioned is not None and len(mentioned) > limit:
+        return text
+    return mentioned
+
+
 def mention_embed_commands(bot: InconnuBot, embed: discord.Embed):
     """Substitute `/command` strings in the embed's description and field values."""
-    embed.description = mention_commands(bot, embed.description)
+    embed.description = _mention_within(bot, embed.description, MAX_EMBED_DESCRIPTION_LENGTH)
     for field in embed.fields:
-        field.value = mention_commands(bot, field.value) or ""
+        field.value = _mention_within(bot, field.value, MAX_EMBED_FIELD_LENGTH) or ""
 
 
 async def cmd_replace_respond(
